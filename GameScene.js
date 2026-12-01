@@ -250,6 +250,7 @@ export class GameScene extends Phaser.Scene {
     this.canBlock = this.hero === 'ninja';
 
     this.state = 'play';
+    this.invulnerableUntil = 0;
     this.facing = 1;
     this.jumpQueuedAt = -9999;
     this.lastGroundAt = -9999;
@@ -447,6 +448,16 @@ export class GameScene extends Phaser.Scene {
     }
     for (const block of this.level.blocks) {
       this.addPlatform(block.x, block.y, block.w, block.h);
+    }
+
+    // Every ledge throws a soft shadow on the stone below it, so nothing on a
+    // roof floats: shadow is what makes the shapes read as solid.
+    for (const ledge of this.level.ledges) {
+      this.add
+        .image(ledge.x + ledge.w / 2, this.level.groundY + 6, 'shadow')
+        .setDisplaySize(ledge.w * 0.86, 22)
+        .setAlpha(0.26)
+        .setDepth(2.5);
     }
 
     // Spikes: three steel points on a strip, dead on contact.
@@ -2371,6 +2382,7 @@ export class GameScene extends Phaser.Scene {
 
   killPlayer() {
     if (this.state !== 'play') return;
+    if (this.time.now < this.invulnerableUntil) return;
 
     this.state = 'dying';
     this.deaths += 1;
@@ -2455,6 +2467,21 @@ export class GameScene extends Phaser.Scene {
     this.blocking = false;
     if (this.blockShield) this.blockShield.setVisible(false);
     this.state = 'play';
+
+    // A moment of grace on the way back in, so a guard standing over the last
+    // stone cannot take the same life twice before the player can move.
+    this.invulnerableUntil = this.time.now + 1200;
+    this.player.setAlpha(1);
+    this.tweens.add({
+      targets: this.player,
+      alpha: 0.3,
+      duration: 120,
+      yoyo: true,
+      repeat: 5,
+      onComplete: () => {
+        if (this.player) this.player.setAlpha(1);
+      }
+    });
 
     this.playAnim('idle');
     this.cameras.main.flash(180, 10, 12, 24);

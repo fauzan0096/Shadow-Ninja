@@ -72,6 +72,18 @@ export class TitleScene extends Phaser.Scene {
     this.buttons = this.add.graphics().setDepth(2);
     this.titleRule = this.add.graphics().setDepth(3);
 
+    // One line of what the game is, for the first thirty seconds on the phone.
+    // A title screen that says nothing about where the player is going holds
+    // nobody, whatever the game behind it does.
+    this.tagline = this.add
+      .text(0, 0, 'TWELVE ROOFS BETWEEN YOU AND THE WARLORD', {
+        fontFamily: FONT,
+        fontSize: '10px',
+        color: '#8f8079'
+      })
+      .setOrigin(0.5)
+      .setDepth(3);
+
     this.continueText = this.add
       .text(0, 0, 'CONTINUE', {
         fontFamily: FONT,
@@ -112,13 +124,17 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(3);
 
     this.endlessZone = this.add.zone(0, 0, 10, 10).setInteractive();
-    this.endlessZone.on('pointerdown', () => this.startEndless());
+    this.endlessZone.on('pointerdown', () =>
+      this.pressButton('endless', () => this.startEndless())
+    );
 
     this.continueZone = this.add.zone(0, 0, 10, 10).setInteractive();
-    this.continueZone.on('pointerdown', () => this.startContinue());
+    this.continueZone.on('pointerdown', () =>
+      this.pressButton('continue', () => this.startContinue())
+    );
 
     this.newZone = this.add.zone(0, 0, 10, 10).setInteractive();
-    this.newZone.on('pointerdown', () => this.startNewGame());
+    this.newZone.on('pointerdown', () => this.pressButton('new', () => this.startNewGame()));
 
     // Settings, written out under the menu so it is never hard to find.
     this.settingsButton = this.add.graphics().setDepth(2);
@@ -134,7 +150,9 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(3);
 
     this.settingsMenuZone = this.add.zone(0, 0, 10, 10).setInteractive();
-    this.settingsMenuZone.on('pointerdown', () => this.openSettings());
+    this.settingsMenuZone.on('pointerdown', () =>
+      this.pressButton('settings', () => this.openSettings())
+    );
 
     // Menus also read the raw press, so a button answers even if Phaser's own
     // pointer hit test misses it on the turned screen.
@@ -143,13 +161,15 @@ export class TitleScene extends Phaser.Scene {
     this.mutePad = this.add.image(0, 0, 'pad').setDepth(4).setAlpha(0.65);
     this.mutePad.setInteractive(new Phaser.Geom.Circle(64, 64, 64), Phaser.Geom.Circle.Contains);
     this.muteIcon = this.add.image(0, 0, 'icon-volume-2').setDepth(5).setTint(0xf4efe2);
-    this.mutePad.on('pointerdown', () => this.toggleMute());
+    this.mutePad.on('pointerdown', () => this.pressPad(this.mutePad, () => this.toggleMute()));
 
     // Settings and share sit above the speaker, in the same corner.
     this.settingsPad = this.add.image(0, 0, 'pad').setDepth(4).setAlpha(0.6);
     this.settingsPad.setInteractive(new Phaser.Geom.Circle(64, 64, 64), Phaser.Geom.Circle.Contains);
     this.settingsIcon = this.add.image(0, 0, 'icon-settings').setDepth(5).setTint(0xf4efe2);
-    this.settingsPad.on('pointerdown', () => this.openSettings());
+    this.settingsPad.on('pointerdown', () =>
+      this.pressPad(this.settingsPad, () => this.openSettings())
+    );
 
     if (!this.textures.exists('icon-settings')) this.settingsIcon.setVisible(false);
     if (!this.textures.exists('icon-settings')) this.settingsMenuIcon.setVisible(false);
@@ -157,7 +177,7 @@ export class TitleScene extends Phaser.Scene {
     this.sharePad = this.add.image(0, 0, 'pad').setDepth(4).setAlpha(0.6);
     this.sharePad.setInteractive(new Phaser.Geom.Circle(64, 64, 64), Phaser.Geom.Circle.Contains);
     this.shareIcon = this.add.image(0, 0, 'icon-share-2').setDepth(5).setTint(0xf4efe2);
-    this.sharePad.on('pointerdown', () => this.shareGame());
+    this.sharePad.on('pointerdown', () => this.pressPad(this.sharePad, () => this.shareGame()));
 
     this.toast = this.add
       .text(0, 0, '', {
@@ -174,7 +194,7 @@ export class TitleScene extends Phaser.Scene {
     // project's upgrade brief, which is how this game is handed to an AI from
     // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.16.0', {
+      .text(0, 0, 'v0.17.0', {
         fontFamily: FONT,
         fontSize: '10px',
         color: '#6b5a5e'
@@ -252,6 +272,10 @@ export class TitleScene extends Phaser.Scene {
     this.titleRule.fillStyle(COLORS.gold, 0.5);
     this.titleRule.fillRect(width / 2 - ruleW / 2, this.title.y + titleSize * 0.72, ruleW, 1.5);
 
+    this.tagline
+      .setFontSize(Math.max(8, Math.round(titleSize * 0.21)))
+      .setPosition(width / 2, this.title.y + titleSize * 0.72 + Math.max(15, titleSize * 0.32));
+
     // Buttons: a column down the middle, sized to the panel.
     const primaryW = Math.min(portrait ? 320 : 300, width * (portrait ? 0.82 : 0.44));
     const primaryH = Math.max(48, Math.min(height * (portrait ? 0.11 : 0.136), 78));
@@ -269,12 +293,16 @@ export class TitleScene extends Phaser.Scene {
     const setH = Math.max(32, Math.min(height * (portrait ? 0.062 : 0.085), 46));
     const settingsY = newY + newH / 2 + gap + setH / 2;
 
-    this.buttons.clear();
-    this.drawButton(width / 2, continueY, primaryW, primaryH, true);
-    this.drawButton(width / 2, endY, endW, endH, false);
-    this.drawButton(width / 2, newY, newW, newH, false);
+    // The buttons are kept as shapes so a press can sink one of them into the
+    // stone on the frame it happens, before the next screen is built.
+    this.buttonShapes = [
+      ['continue', width / 2, continueY, primaryW, primaryH, true],
+      ['endless', width / 2, endY, endW, endH, false],
+      ['new', width / 2, newY, newW, newH, false]
+    ];
+    this.settingsShape = [width / 2, settingsY, setW, setH];
 
-    drawStoneButton(this.settingsButton, width / 2, settingsY, setW, setH, {});
+    this.paintButtons();
 
     const settingsFont = Math.max(10, Math.round(Math.min(setH * 0.36, setW * 0.16)));
     this.settingsMenuText.setFontSize(settingsFont).setPosition(width / 2 + setH * 0.3, settingsY);
@@ -329,9 +357,53 @@ export class TitleScene extends Phaser.Scene {
     this.buildText.setPosition(14, height - insets.bottom - 14);
   }
 
-  /// A dark stone button with the palace's gold hairline.
-  drawButton(x, y, w, h, primary) {
-    drawStoneButton(this.buttons, x, y, w, h, { primary });
+  /// Draws the menu, with one button sunk into the stone if it is: a button
+  /// that answers on the frame it is touched never feels late, however much work
+  /// the next roof has to do before it can appear.
+  paintButtons(pressed) {
+    this.buttons.clear();
+
+    for (const [key, x, y, w, h, primary] of this.buttonShapes || []) {
+      drawStoneButton(this.buttons, x, y, w, h, {
+        primary,
+        pressed: pressed === key
+      });
+    }
+
+    if (this.settingsShape) {
+      const [x, y, w, h] = this.settingsShape;
+      drawStoneButton(this.settingsButton, x, y, w, h, { pressed: pressed === 'settings' });
+    }
+  }
+
+  /// Holds the button down for a moment, then does what it does. The press comes
+  /// first because that is the half of it the hand reads.
+  pressButton(key, action) {
+    if (this.pressedKey) return;
+
+    this.pressedKey = key;
+    this.paintButtons(key);
+
+    this.time.delayedCall(85, () => {
+      this.pressedKey = null;
+      this.paintButtons();
+      action();
+    });
+  }
+
+  /// The same short answer for a round pad in the corner of the screen.
+  pressPad(pad, action) {
+    if (!pad || pad.pressedAt) return;
+
+    pad.pressedAt = true;
+    const scale = pad.scaleX;
+    pad.setScale(scale * 0.86);
+
+    this.time.delayedCall(85, () => {
+      pad.pressedAt = false;
+      pad.setScale(scale);
+      action();
+    });
   }
 
   /// The best endless run so far, or a word saying there has not been one.
@@ -356,7 +428,7 @@ export class TitleScene extends Phaser.Scene {
   /// One action per press, whichever path of input reported it.
   guardTap() {
     const now = Date.now();
-    if (now - (this.lastTapAt || 0) < 150) return false;
+    if (now - (this.lastTapAt || 0) < 90) return false;
     this.lastTapAt = now;
     return true;
   }
@@ -367,37 +439,37 @@ export class TitleScene extends Phaser.Scene {
     const muteRadius = (this.mutePad.displayWidth || 0) / 2 + 6;
 
     if (inCircle(x, y, this.mutePad.x, this.mutePad.y, muteRadius)) {
-      this.toggleMute();
+      this.pressPad(this.mutePad, () => this.toggleMute());
       return;
     }
 
     if (inRect(x, y, this.rectOf(this.continueZone), 16)) {
-      this.startContinue();
+      this.pressButton('continue', () => this.startContinue());
       return;
     }
 
     if (inRect(x, y, this.rectOf(this.endlessZone), 16)) {
-      this.startEndless();
+      this.pressButton('endless', () => this.startEndless());
       return;
     }
 
     if (inRect(x, y, this.rectOf(this.newZone), 16)) {
-      this.startNewGame();
+      this.pressButton('new', () => this.startNewGame());
       return;
     }
 
     if (this.settingsMenuZone && inRect(x, y, this.rectOf(this.settingsMenuZone), 16)) {
-      this.openSettings();
+      this.pressButton('settings', () => this.openSettings());
       return;
     }
 
     if (this.settingsPad && inCircle(x, y, this.settingsPad.x, this.settingsPad.y, 38)) {
-      this.openSettings();
+      this.pressPad(this.settingsPad, () => this.openSettings());
       return;
     }
 
     if (this.sharePad && inCircle(x, y, this.sharePad.x, this.sharePad.y, 38)) {
-      this.shareGame();
+      this.pressPad(this.sharePad, () => this.shareGame());
       return;
     }
 
@@ -555,6 +627,7 @@ export class TitleScene extends Phaser.Scene {
       this.endlessText,
       this.newText,
       this.bestText,
+      this.tagline,
       this.buttons,
       this.titleRule,
       this.settingsButton,
