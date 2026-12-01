@@ -174,7 +174,7 @@ export class TitleScene extends Phaser.Scene {
     // project's upgrade brief, which is how this game is handed to an AI from
     // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.13.0', {
+      .text(0, 0, 'v0.14.0', {
         fontFamily: FONT,
         fontSize: '10px',
         color: '#6b5a5e'

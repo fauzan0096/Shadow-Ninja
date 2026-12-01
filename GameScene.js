@@ -38,9 +38,39 @@ const THROW_SPEED = 620;
 const THROW_COOLDOWN_MS = 260;
 
 const BOSS_PHASES = {
-  1: { walk: 60, windup: 520, recover: 700, chargeSpeed: 360, chargeEvery: 4200, reach: 150 },
-  2: { walk: 90, windup: 430, recover: 560, chargeSpeed: 470, chargeEvery: 3400, reach: 165 },
-  3: { walk: 120, windup: 340, recover: 420, chargeSpeed: 580, chargeEvery: 2700, reach: 180 }
+  1: {
+    walk: 60,
+    windup: 520,
+    recover: 700,
+    chargeSpeed: 360,
+    chargeEvery: 4200,
+    reach: 150,
+    slamEvery: 7200,
+    slamJump: 620,
+    double: 0
+  },
+  2: {
+    walk: 90,
+    windup: 430,
+    recover: 560,
+    chargeSpeed: 470,
+    chargeEvery: 3400,
+    reach: 165,
+    slamEvery: 5600,
+    slamJump: 680,
+    double: 0.22
+  },
+  3: {
+    walk: 120,
+    windup: 340,
+    recover: 420,
+    chargeSpeed: 580,
+    chargeEvery: 2700,
+    reach: 180,
+    slamEvery: 4400,
+    slamJump: 740,
+    double: 0.45
+  }
 };
 const SPAWN_LIVES = 3;
 const PLAYER_BODY_W = 26;
@@ -71,6 +101,19 @@ function makeRandom(seed) {
 // twelve roofs before it and starts the loop again one step harder.
 const ENDLESS_ROOFS = LEVELS.length - 1;
 
+// Every third roof of an endless run is cursed, so a long run is not the same
+// roof twelve times over. Each curse changes one thing and says so in the name.
+const CURSES = [
+  { id: 'dark', name: 'DARK ROOF' },
+  { id: 'storm', name: 'STORM ROOF' },
+  { id: 'blades', name: 'BLADE ROOF' },
+  { id: 'guarded', name: 'GUARDED ROOF' }
+];
+
+// The one-roof tutorial writes its hints once per visit to the game, not once
+// per roof: a lesson repeated becomes noise.
+let hintsSeen = false;
+
 function nearAnything(x, level, enemies) {
   for (const def of enemies) {
     if (Math.abs(def.x - x) < 110) return true;
@@ -95,8 +138,13 @@ function endlessLevel(base, stage) {
   const extra = Math.min(6, stage);
   const enemies = base.enemies.map((def) => ({ ...def }));
   const random = makeRandom(base.width * 7 + stage * 131);
+  const curse = stage % 3 === 0 ? CURSES[(stage / 3 - 1) % CURSES.length] : null;
 
-  for (let i = 0; i < extra; i += 1) {
+  // Two more guards on a guarded roof on top of the ones the run has already
+  // added, which is what the curse is.
+  const wanted = extra + (curse && curse.id === 'guarded' ? 2 : 0);
+
+  for (let i = 0; i < wanted; i += 1) {
     for (let attempt = 0; attempt < 30; attempt += 1) {
       const span = base.ground[Math.floor(random() * base.ground.length)];
       if (!span) break;
@@ -116,7 +164,26 @@ function endlessLevel(base, stage) {
     }
   }
 
-  return { ...base, enemies };
+  if (!curse) return { ...base, enemies };
+
+  // The blade curse hangs a second scythe over the roof, clear of the ends so
+  // it can never be stepped into at the spawn or at the door.
+  const blades = base.blades.slice();
+
+  if (curse.id === 'blades' || curse.id === 'storm') {
+    for (let i = 0; i < 2; i += 1) {
+      const x = Math.round(base.width * (0.34 + i * 0.28));
+      blades.push([x, 300, 340, 36, 1800, i * 700]);
+    }
+  }
+
+  return {
+    ...base,
+    enemies,
+    blades,
+    curse: curse.id,
+    name: `${base.name} · ${curse.name}`
+  };
 }
 
 export class GameScene extends Phaser.Scene {
@@ -223,6 +290,16 @@ export class GameScene extends Phaser.Scene {
     this.buildPlayer();
     this.buildEnemies();
     this.connectPhysics();
+
+    // The middle of a roof is a checkpoint: a hard roof is allowed to be hard
+    // without being a walk back from the first stone every time.
+    this.checkpoint = { x: this.level.spawn.x, y: this.level.spawn.y };
+    this.checkpointFound = false;
+
+    // The warlord's slam throws waves of dust along the floor.
+    this.shockwaves = [];
+
+    this.buildHints();
 
     if (this.level.isBoss) this.buildBoss();
 
@@ -331,6 +408,15 @@ export class GameScene extends Phaser.Scene {
     // cool air high up and the warm floor of the palace low down. It is what
     // makes the roof read as a photograph of a place rather than a drawing.
     this.grade = this.add.image(0, 0, 'grade').setDepth(28).setScale(1);
+
+    // A cursed roof is played in the dark: the air is dimmed while the figures
+    // and the hazards are not, so the road stays readable as the world recedes.
+    if (this.level.curse === 'dark') {
+      this.add
+        .rectangle(0, 0, this.level.width, this.level.height, 0x050308, 0.44)
+        .setOrigin(0, 0)
+        .setDepth(5);
+    }
   }
 
   // ---------------------------------------------------------------- world
@@ -376,17 +462,21 @@ export class GameScene extends Phaser.Scene {
       spike.refreshBody();
     }
 
-    // Lanterns on posts along the rooftops.
+    // Lanterns on posts along the rooftops, lit one after another: a wave of
+    // warm light runs the length of the roof, and that is its set piece.
+    this.lanternLights = [];
+
     for (const lanternX of this.level.lanterns) {
       this.add
         .rectangle(lanternX, this.level.groundY - 52, 5, 104, 0x140f1e)
         .setDepth(1);
-      this.add
+      const glow = this.add
         .image(lanternX, this.level.groundY - 112, 'glow')
         .setDepth(0)
         .setScale(1.3)
-        .setAlpha(0.3)
+        .setAlpha(0.08)
         .setTint(0xffc86a);
+      this.lanternLights.push(glow);
       this.add.image(lanternX, this.level.groundY - 112, 'lantern').setDepth(1);
 
       // A pool of warm light spilled across the stone.
@@ -413,6 +503,109 @@ export class GameScene extends Phaser.Scene {
       this.exit = this.physics.add.staticImage(this.level.exit.x, this.level.exit.y, 'door');
       this.exit.setOrigin(0.5, 1).setDepth(5);
       this.exit.refreshBody();
+    }
+
+    this.startLanternWave();
+  }
+
+  /// Lights the lanterns one after another, so the roof fills with light from
+  /// its near end outwards instead of all at once.
+  startLanternWave() {
+    if (!this.lanternLights || !this.lanternLights.length) return;
+
+    this.lanternLights.forEach((glow, index) => {
+      this.tweens.add({
+        targets: glow,
+        alpha: 0.34,
+        scale: 1.45,
+        duration: 420,
+        delay: 260 + index * 260,
+        ease: 'Sine.easeOut'
+      });
+
+      // A slow breath of the flame once it has caught.
+      this.tweens.add({
+        targets: glow,
+        alpha: 0.24,
+        duration: 1400 + index * 90,
+        delay: 760 + index * 260,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      });
+    });
+  }
+
+  /// The nearest piece of ground to `x` that nothing is standing on, which is
+  /// the only place a checkpoint is allowed to be.
+  safeSpot(x) {
+    let best = null;
+
+    for (const span of this.level.ground) {
+      const low = span.x + 90;
+      const high = span.x + span.w - 90;
+      if (high <= low) continue;
+
+      const spot = Phaser.Math.Clamp(x, low, high);
+      if (best === null || Math.abs(spot - x) < Math.abs(best - x)) best = spot;
+    }
+
+    const spot = best === null ? this.level.spawn.x : best;
+
+    for (let step = 0; step <= 135; step += 15) {
+      for (const side of [1, -1]) {
+        const candidate = Phaser.Math.Clamp(spot + side * step, 70, this.level.width - 90);
+        if (!nearAnything(candidate, this.level, this.level.enemies)) {
+          return { x: candidate, y: this.level.groundY };
+        }
+      }
+    }
+
+    return { x: spot, y: this.level.groundY };
+  }
+
+  /// Past the middle of a roof the checkpoint is set, so the walk back after a
+  /// death is one stretch of roof rather than the whole of it.
+  updateCheckpoint() {
+    if (this.checkpointFound || this.endless || this.level.isBoss) return;
+    if (this.player.x < this.level.width * 0.45) return;
+
+    this.checkpointFound = true;
+    this.checkpoint = this.safeSpot(this.player.x);
+  }
+
+  /// The hints of the first roof, written once. They are world text rather than
+  /// HUD panels, so each one sits where the thing it teaches actually is.
+  buildHints() {
+    if (hintsSeen || this.endless || this.levelIndex !== 0) return;
+    hintsSeen = true;
+
+    const hints = [
+      [520, 470, 'TAP JUMP TO LEAVE THE STONE'],
+      [1150, 470, 'TAP DASH IN THE AIR TO CROSS'],
+      [1740, 470, 'PRESS INTO A WALL, THEN JUMP'],
+      [2320, 470, 'HOLD BLOCK TO TURN A BLADE']
+    ];
+
+    for (const [x, y, text] of hints) {
+      const label = this.add
+        .text(x, y, text, {
+          fontFamily: '-apple-system, system-ui, sans-serif',
+          fontSize: '13px',
+          color: '#ffd98a'
+        })
+        .setOrigin(0.5)
+        .setDepth(22)
+        .setAlpha(0);
+
+      this.tweens.add({
+        targets: label,
+        alpha: 1,
+        duration: 420,
+        delay: 600 + x / 5,
+        hold: 2400,
+        yoyo: true
+      });
     }
   }
 
@@ -1001,6 +1194,8 @@ export class GameScene extends Phaser.Scene {
       this.updateArchers(time);
       this.updateSwords(time);
       this.updateTraps();
+      this.updateCheckpoint();
+      if (this.shockwaves && this.shockwaves.length) this.updateShockwaves(time);
       if (this.bossAlive) this.updateBoss(time);
 
       if (this.player.y > this.level.height + 90) this.killPlayer();
@@ -1347,6 +1542,7 @@ export class GameScene extends Phaser.Scene {
     this.player.setMaxVelocity(DASH_SPEED, 1400);
     this.player.setAcceleration(0, 0);
     this.player.setVelocity(this.facing * DASH_SPEED, -30);
+    this.player.setRotation(this.facing * 0.1);
 
     sound.play('dash');
 
@@ -1360,6 +1556,7 @@ export class GameScene extends Phaser.Scene {
 
   endDash() {
     this.dashUntil = 0;
+    this.player.setRotation(0);
     this.player.body.setAllowGravity(true);
     this.player.setMaxVelocity(this.runSpeed, 1400);
   }
@@ -1415,6 +1612,8 @@ export class GameScene extends Phaser.Scene {
     this.bossModeUntil = this.time.now + 1800;
     this.bossNextSwingAt = this.time.now + 2000;
     this.bossNextChargeAt = this.time.now + 4200;
+    this.bossNextSlamAt = this.time.now + 3400;
+    this.bossSlamFlight = false;
 
     this.physics.add.collider(boss, this.platforms);
     this.physics.add.collider(this.player, boss);
@@ -1462,6 +1661,13 @@ export class GameScene extends Phaser.Scene {
           boss.setVelocityX(0);
           boss.setTint(0xffb27a);
           sound.play('heavy');
+        } else if (time > this.bossNextSlamAt && distance < 460) {
+          // The floor slam, which the whole hall feels.
+          this.bossMode = 'slamRise';
+          this.bossModeUntil = time + 240;
+          boss.setVelocity(0, 0);
+          boss.setTint(0xffc27a);
+          sound.play('heavy');
         } else if (time > this.bossNextChargeAt && distance > 220) {
           this.bossMode = 'telle';
           this.bossModeUntil = time + 480;
@@ -1491,7 +1697,17 @@ export class GameScene extends Phaser.Scene {
         break;
 
       case 'recover':
-        if (time > this.bossModeUntil) this.bossMode = 'walk';
+        if (time > this.bossModeUntil) {
+          // In the later phases he comes straight back for a second cut, which
+          // is what stops the fight becoming a rhythm the player can sleep to.
+          if (cfg.double > 0 && Math.random() < cfg.double && distance < cfg.reach + 50) {
+            this.bossMode = 'windup';
+            this.bossModeUntil = time + cfg.windup * 0.62;
+            boss.setTint(0xffb27a);
+          } else {
+            this.bossMode = 'walk';
+          }
+        }
         break;
 
       case 'telle':
@@ -1534,6 +1750,29 @@ export class GameScene extends Phaser.Scene {
         break;
       }
 
+      case 'slamRise':
+        if (time > this.bossModeUntil) {
+          boss.clearTint();
+          boss.setVelocityY(-cfg.slamJump);
+          this.bossMode = 'slamFall';
+          this.bossSlamFlight = true;
+        }
+        break;
+
+      case 'slamFall': {
+        const landed = boss.body.blocked.down || boss.body.touching.down;
+
+        if (landed && this.bossSlamFlight) {
+          this.bossSlamFlight = false;
+          this.slamShockwaves(cfg);
+          this.bossMode = 'recover';
+          this.bossModeUntil = time + cfg.recover;
+          this.bossNextSlamAt = time + cfg.slamEvery;
+          this.bossNextSwingAt = time + 420;
+        }
+        break;
+      }
+
       case 'stun':
         this.bossNextChargeAt = time + 1200;
         if (time > this.bossModeUntil) this.bossMode = 'walk';
@@ -1543,6 +1782,63 @@ export class GameScene extends Phaser.Scene {
         this.bossMode = 'walk';
         break;
     }
+  }
+
+  /// The floor slam throws two waves of dust along the stone. A jump clears
+  /// them and a raised guard turns them; standing still in front of one does not.
+  slamShockwaves(cfg) {
+    this.cameras.main.shake(260, 0.011);
+    sound.play('trap');
+    this.spawnSparks(this.boss.x, this.boss.y - 10, true);
+
+    for (const dir of [-1, 1]) {
+      const image = this.add
+        .image(this.boss.x, this.level.groundY - 8, 'glow')
+        .setDepth(6)
+        .setScale(1.6, 0.55)
+        .setAlpha(0.5)
+        .setTint(cfg && cfg.waveTint ? cfg.waveTint : 0xff8a6a)
+        .setBlendMode(Phaser.BlendModes.ADD);
+
+      this.shockwaves.push({ image, dir, born: this.time.now, spent: false });
+    }
+  }
+
+  updateShockwaves(time) {
+    for (const wave of this.shockwaves) {
+      if (!wave.image.active) continue;
+
+      wave.image.x += wave.dir * 6.4;
+      wave.image.setScale(1.6 + (time - wave.born) / 420, 0.55);
+      wave.image.setAlpha(Math.max(0, 0.5 - (time - wave.born) / 1500));
+
+      // A jump is the way over: only a wave at his own height can take him.
+      const low = this.player.y > this.level.groundY - 46;
+
+      if (!wave.spent && low && Math.abs(wave.image.x - this.player.x) < 26) {
+        wave.spent = true;
+
+        if (!this.blocking) {
+          this.killPlayer();
+          return;
+        }
+
+        this.hitStop(40);
+        this.spawnSparks(this.player.x, this.player.y - 24, false);
+      }
+
+      if (time - wave.born > 900) wave.image.destroy();
+    }
+
+    this.shockwaves = this.shockwaves.filter((wave) => wave.image.active);
+  }
+
+  /// Takes every wave off the floor, whether the fight ended or the roof did.
+  clearShockwaves() {
+    if (!this.shockwaves) return;
+
+    for (const wave of this.shockwaves) wave.image.destroy();
+    this.shockwaves = [];
   }
 
   /// The warlord's heavy blade, swung in front of him.
@@ -1683,6 +1979,9 @@ export class GameScene extends Phaser.Scene {
     this.bossModeUntil = this.time.now + 800;
     this.bossNextSwingAt = this.time.now + 1400;
     this.bossNextChargeAt = this.time.now + 3200;
+    this.bossNextSlamAt = this.time.now + 3000;
+    this.bossSlamFlight = false;
+    this.clearShockwaves();
     this.bossHitSwing = -1;
     this.guardsSummoned = false;
 
@@ -2091,6 +2390,7 @@ export class GameScene extends Phaser.Scene {
     this.deaths += 1;
     this.blocking = false;
     if (this.blockShield) this.blockShield.setVisible(false);
+    this.clearShockwaves();
     sound.play('die');
     this.player.setAcceleration(0, 0);
     this.player.setVelocity(0, 0);
@@ -2145,8 +2445,8 @@ export class GameScene extends Phaser.Scene {
 
     this.player.setScale(1).setAngle(0).setAlpha(1);
     this.player.body.enable = true;
-    this.shadowGroundY = this.level.spawn.y;
-    this.player.body.reset(this.level.spawn.x, this.level.spawn.y);
+    this.shadowGroundY = this.checkpoint.y;
+    this.player.body.reset(this.checkpoint.x, this.checkpoint.y);
     this.player.setVelocity(0, 0);
     this.player.setAcceleration(0, 0);
     this.player.setFlipX(false);
@@ -2434,6 +2734,11 @@ export class GameScene extends Phaser.Scene {
     this.shurikens = this.shurikenMax;
     this.throwReadyAt = 0;
     if (this.shurikenGroup) this.shurikenGroup.clear(true, true);
+
+    // A restarted roof starts from its first stone again.
+    this.checkpoint = { x: this.level.spawn.x, y: this.level.spawn.y };
+    this.checkpointFound = false;
+    this.clearShockwaves();
 
     if (this.level.isBoss) this.resetBoss();
 
