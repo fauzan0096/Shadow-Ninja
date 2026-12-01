@@ -335,6 +335,38 @@ function buildEnemyList(config) {
   return list;
 }
 
+/// A plank bridge of decaying stone across a gap too wide to jump. It is put
+/// only where a gap is wider than a plain leap and narrower than a dash, so a
+/// bridge never shortens a jump the level was built around; the planks give way
+/// under a runner who does not keep moving.
+function buildBridgeList(config) {
+  const bridges = [];
+  const spans = config.ground;
+
+  for (let i = 0; i < spans.length - 1; i += 1) {
+    const right = spans[i][0] + spans[i][1];
+    const next = spans[i + 1][0];
+    const gap = next - right;
+
+    if (gap < 150 || gap > 360) continue;
+
+    const count = 2;
+    const width = Math.round(gap / count) + 6;
+    const planks = [];
+
+    for (let p = 0; p < count; p += 1) {
+      planks.push([right - 6 + p * (width - 6), GROUND_Y, width]);
+    }
+
+    bridges.push(planks);
+
+    // Two set pieces of a kind is the most a roof needs; a third is filler.
+    if (bridges.length >= 2) break;
+  }
+
+  return bridges;
+}
+
 function makeLevel(config) {
   return {
     name: config.name,
@@ -355,6 +387,7 @@ function makeLevel(config) {
     trapSpikes: (config.traps && config.traps.spikes) || [],
     blades: (config.traps && config.traps.blades) || [],
     crumbles: (config.traps && config.traps.crumbles) || [],
+    bridges: buildBridgeList(config),
     exit: {
       x: (config.exit || [config.width - 100, GROUND_Y])[0],
       y: (config.exit || [config.width - 100, GROUND_Y])[1]

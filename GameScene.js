@@ -460,6 +460,32 @@ export class GameScene extends Phaser.Scene {
         .setDepth(2.5);
     }
 
+    // A corbel under each end of a ledge and a lit capstone on its ends: built
+    // stone reads as carried by the wall instead of hovering in the air, which is
+    // the difference between a ledge and a slab.
+    const caps = this.add.graphics().setDepth(2.6);
+
+    for (const ledge of this.level.ledges) {
+      const top = ledge.y;
+      const bottom = ledge.y + LEDGE_H;
+
+      caps.fillStyle(0x050308, 0.92);
+      caps.fillTriangle(ledge.x + 2, bottom, ledge.x + 18, bottom, ledge.x + 2, bottom + 12);
+      caps.fillTriangle(
+        ledge.x + ledge.w - 2,
+        bottom,
+        ledge.x + ledge.w - 18,
+        bottom,
+        ledge.x + ledge.w - 2,
+        bottom + 12
+      );
+
+      // The ends of the ledge catch the moon, so its length is readable.
+      caps.fillStyle(this.level.theme.accent, 0.3);
+      caps.fillRect(ledge.x, top, 2, LEDGE_H);
+      caps.fillRect(ledge.x + ledge.w - 2, top, 2, LEDGE_H);
+    }
+
     // Spikes: three steel points on a strip, dead on contact.
     this.spikes = this.physics.add.staticGroup();
     for (const centre of this.level.spikes) {
@@ -818,6 +844,12 @@ export class GameScene extends Phaser.Scene {
     for (const ledge of this.level.crumbles) {
       this.createCrumble(ledge[0], ledge[1], ledge[2]);
     }
+
+    // Each bridge is a run of planks that gives way in a chain, so crossing one
+    // without stopping is the whole set piece of that stretch of the roof.
+    for (const planks of this.level.bridges || []) {
+      for (const [x, y, width] of planks) this.createCrumble(x, y, width, true);
+    }
   }
 
   /// Floor spikes: a socket in the stone, a warning glow, then the points shoot
@@ -929,8 +961,10 @@ export class GameScene extends Phaser.Scene {
     this.bladeList.push({ rig, x, y, length });
   }
 
-  /// A ledge that shakes when stepped on, then drops away for a while.
-  createCrumble(x, y, width) {
+  /// A ledge that shakes when stepped on, then drops away for a while. A plank of
+  /// a bridge also touches the plank next to it as it goes, so a bridge falls in
+  /// a run rather than all at once.
+  createCrumble(x, y, width, chain = false) {
     const theme = this.level.theme;
 
     const visual = this.add
@@ -949,7 +983,7 @@ export class GameScene extends Phaser.Scene {
     body.setDisplaySize(width, LEDGE_H);
     body.refreshBody();
 
-    const trap = { x, y, width, visual, lip, body, state: 'solid' };
+    const trap = { x, y, width, visual, lip, body, state: 'solid', chain };
     body.trap = trap;
     this.crumbleList.push(trap);
   }
@@ -986,6 +1020,19 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.time.delayedCall(3200, () => this.resetCrumble(trap));
+
+    // The next plank of a bridge follows a moment later, so the bridge breaks in
+    // a run behind the runner instead of dropping under him in one piece.
+    if (!trap.chain) return;
+
+    this.time.delayedCall(130, () => {
+      for (const other of this.crumbleList) {
+        if (other === trap || other.state !== 'solid' || !other.chain) continue;
+        if (Math.abs(other.y - trap.y) > 4) continue;
+        if (Math.abs(other.x - trap.x) > 100) continue;
+        this.touchCrumble(other);
+      }
+    });
   }
 
   resetCrumble(trap) {
