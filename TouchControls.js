@@ -121,9 +121,13 @@ export class TouchControls {
 
     const side = Math.max(10, Math.min(18, width * 0.035));
 
-    const radius = narrow
-      ? Math.min((bandHeight - 8) / 4.3, (width - side * 2) / 9.6, 44)
-      : Math.min(padRadius(geometry.band), (width - 16) / 16.5);
+    // Held at a radius of twenty-two pixels, so no pad is ever a near miss.
+    const radius = Math.max(
+      22,
+      narrow
+        ? Math.min((bandHeight - 8) / 4.3, (width - side * 2) / 9.6, 44)
+        : Math.min(padRadius(geometry.band), (width - 16) / 16.5)
+    );
 
     const slot = (x, y) => ({ x, y });
     const positions = {};

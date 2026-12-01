@@ -10,7 +10,7 @@ import { loadProgress, isUnlocked, resetProgress } from './progress.js';
 import { watchPress, inRect, inCircle } from './press.js';
 import { copyUpgradeBrief, loadUpgradeBrief } from './upgrade.js';
 import { safeInsets } from './layout.js';
-import { COLORS, drawStoneButton } from './style.js';
+import { COLORS, drawStoneButton, touchSize, reducedMotion } from './style.js';
 import { sound } from './sound.js';
 
 const FONT = '-apple-system, system-ui, sans-serif';
@@ -78,7 +78,7 @@ export class TitleScene extends Phaser.Scene {
     this.tagline = this.add
       .text(0, 0, 'TWELVE ROOFS BETWEEN YOU AND THE WARLORD', {
         fontFamily: FONT,
-        fontSize: '10px',
+        fontSize: '12px',
         color: '#8f8079'
       })
       .setOrigin(0.5)
@@ -117,7 +117,7 @@ export class TitleScene extends Phaser.Scene {
     this.bestText = this.add
       .text(0, 0, this.bestLine(), {
         fontFamily: FONT,
-        fontSize: '11px',
+        fontSize: '12px',
         color: '#a98f95'
       })
       .setOrigin(0.5)
@@ -194,10 +194,10 @@ export class TitleScene extends Phaser.Scene {
     // project's upgrade brief, which is how this game is handed to an AI from
     // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.18.0', {
+      .text(0, 0, 'v0.19.0', {
         fontFamily: FONT,
-        fontSize: '10px',
-        color: '#6b5a5e'
+        fontSize: '12px',
+        color: '#8f8079'
       })
       .setOrigin(0, 0.5)
       .setDepth(6)
@@ -273,7 +273,7 @@ export class TitleScene extends Phaser.Scene {
     this.titleRule.fillRect(width / 2 - ruleW / 2, this.title.y + titleSize * 0.72, ruleW, 1.5);
 
     this.tagline
-      .setFontSize(Math.max(8, Math.round(titleSize * 0.21)))
+      .setFontSize(Math.max(12, Math.round(titleSize * 0.24)))
       .setPosition(width / 2, this.title.y + titleSize * 0.72 + Math.max(15, titleSize * 0.32));
 
     // Buttons: a column down the middle, sized to the panel.
@@ -304,7 +304,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.paintButtons();
 
-    const settingsFont = Math.max(10, Math.round(Math.min(setH * 0.36, setW * 0.16)));
+    const settingsFont = Math.max(12, Math.round(Math.min(setH * 0.36, setW * 0.16)));
     this.settingsMenuText.setFontSize(settingsFont).setPosition(width / 2 + setH * 0.3, settingsY);
     this.settingsMenuIcon
       .setScale((setH * 0.42) / 96)
@@ -325,15 +325,17 @@ export class TitleScene extends Phaser.Scene {
       .setPosition(width / 2, newY);
 
     this.bestText
-      .setFontSize(Math.max(9, Math.min(12, Math.round(width * 0.028))))
+      .setFontSize(Math.max(12, Math.min(14, Math.round(width * 0.03))))
       .setPosition(width / 2, settingsY + setH / 2 + Math.max(10, height * 0.018));
 
     this.continueZone.setPosition(width / 2, continueY).setSize(primaryW, primaryH);
     this.endlessZone.setPosition(width / 2, endY).setSize(endW, endH);
     this.newZone.setPosition(width / 2, newY).setSize(newW, newH);
 
-    const muteSize = Math.min(44, Math.max(28, width * 0.06));
-    const corner = Math.min(40, Math.max(26, width * 0.07));
+    // The corner controls are held at the smallest target a thumb can hit, so
+    // none of them is ever a near miss.
+    const muteSize = touchSize(Math.min(48, Math.max(44, width * 0.06)));
+    const corner = touchSize(Math.min(48, Math.max(44, width * 0.07)));
     const cornerX = width - Math.max(muteSize, corner) - 8;
     const muteY = height - insets.bottom - muteSize - 10;
     const cornerSettingsY = muteY - muteSize * 2.05;
@@ -350,10 +352,10 @@ export class TitleScene extends Phaser.Scene {
     this.sharePad.setPosition(cornerX, shareY).setScale((corner * 2) / 128);
     this.shareIcon.setScale((corner * 1.0) / 96).setPosition(cornerX, shareY);
 
-    this.toast.setFontSize(Math.max(10, Math.round(width * 0.028)));
+    this.toast.setFontSize(Math.max(12, Math.round(width * 0.03)));
     this.toast.setPosition(width / 2, muteY - 18);
 
-    this.buildText.setFontSize(Math.max(9, Math.round(width * 0.024)));
+    this.buildText.setFontSize(Math.max(12, Math.round(width * 0.026)));
     this.buildText.setPosition(14, height - insets.bottom - 14);
   }
 
@@ -601,6 +603,10 @@ export class TitleScene extends Phaser.Scene {
   playIntro() {
     if (this.registry.get('introPlayed')) return;
     this.registry.set('introPlayed', true);
+
+    // A player who has asked the system for less motion gets the screen as it
+    // already is: skipping the sweep hides nothing, so nothing is lost by it.
+    if (reducedMotion()) return;
 
     const { width, height } = this.scale.gameSize;
 

@@ -574,7 +574,7 @@ export class HudScene extends Phaser.Scene {
 
     // Gems and clock, under the row of lives.
     const statY = top + lifeSize + 18;
-    const statSize = Math.max(11, Math.round(lifeSize * 0.62));
+    const statSize = Math.max(12, Math.round(lifeSize * 0.62));
     this.gemIcon.setScale((statSize * 1.25) / 96).setPosition(22, statY);
     this.gemText.setFontSize(statSize).setPosition(34, statY);
     this.timerIcon.setScale(statSize / 96).setPosition(118, statY);
@@ -596,7 +596,8 @@ export class HudScene extends Phaser.Scene {
     this.shurikenText.setPosition(shurikenPad.x + padSize * 0.34, shurikenPad.y - padSize * 0.34);
 
     // Restart, top right of the playfield: one tap away at any moment.
-    const restartR = Math.min(24, Math.max(17, width * 0.055));
+    // A radius held at twenty-two pixels is the smallest target a thumb can hit.
+    const restartR = Math.min(28, Math.max(22, width * 0.06));
     const restartX = width - 18 - restartR;
     const restartY = top + restartR;
     this.restartPad.setPosition(restartX, restartY).setScale((restartR * 2) / 128);

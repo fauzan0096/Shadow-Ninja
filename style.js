@@ -38,6 +38,34 @@ export const TEXT = {
   ember: '#d97b74'
 };
 
+/// The type scale every screen draws from. Nothing in the game is set below the
+/// caption size: text under twelve pixels is read by nobody on a phone, however
+/// well it is laid out, and a label that cannot be read is a label that is not
+/// there.
+export const TYPE = {
+  caption: 12,
+  label: 14,
+  body: 16,
+  heading: 20,
+  display: 44
+};
+
+/// The smallest target a thumb can reliably hit. Anything under this is a miss
+/// on a phone, and a missed control reads to the player as a broken one.
+export const TOUCH = 44;
+
+/// A size held at or above the smallest touch target.
+export function touchSize(size) {
+  return Math.max(TOUCH, Math.round(size));
+}
+
+/// True when the player has asked the system to take the motion out. Every
+/// decorative move in the game asks this before it plays.
+export function reducedMotion() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /// The night the menus stand in: black at the top, the palace's red low down.
 export function drawScreenBackdrop(g, width, height) {
   g.clear();
