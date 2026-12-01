@@ -404,11 +404,6 @@ export class GameScene extends Phaser.Scene {
     addFireflies(this, this.level);
     addEmbers(this, this.level);
 
-    // One slight grade over the whole frame, stretched over the view each frame:
-    // cool air high up and the warm floor of the palace low down. It is what
-    // makes the roof read as a photograph of a place rather than a drawing.
-    this.grade = this.add.image(0, 0, 'grade').setDepth(28).setScale(1);
-
     // A cursed roof is played in the dark: the air is dimmed while the figures
     // and the hazards are not, so the road stays readable as the world recedes.
     if (this.level.curse === 'dark') {
@@ -1189,7 +1184,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.state === 'play') {
-      this.drivePlayer(this.readInput(), time);
+      // While a blow is being held, the world is frozen: reading the controls
+      // now would swallow the tap, so the input waits for the frame it comes
+      // back. This is what makes the pads answer every press.
+      if (!this.physics.world.isPaused) {
+        this.drivePlayer(this.readInput(), time);
+      }
       this.walkEnemies(time);
       this.updateArchers(time);
       this.updateSwords(time);
@@ -1405,20 +1405,6 @@ export class GameScene extends Phaser.Scene {
 
     if (this.bossShadow && this.bossAlive && this.boss) {
       this.bossShadow.setPosition(this.boss.x, this.boss.y + 2);
-    }
-
-    if (this.grade && camera.worldView) {
-      const view = camera.worldView;
-      this.grade
-        .setPosition(view.centerX, view.centerY)
-        .setDisplaySize(view.width * 1.02, view.height * 1.02);
-    }
-
-    // The camera leans the way he is running, so the roof ahead is in frame
-    // before he reaches it.
-    if (camera.setFollowOffset) {
-      const lean = Math.min(1, Math.abs(body.velocity.x) / this.runSpeed);
-      camera.setFollowOffset(-this.facing * 46 * lean, 0);
     }
   }
 

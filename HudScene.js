@@ -56,6 +56,11 @@ export class HudScene extends Phaser.Scene {
     // The band rises out of the playfield instead of starting on a line.
     this.bandFade = this.add.image(0, 0, 'bandfade').setOrigin(0, 0).setDepth(5);
 
+    // The colour grade over the playfield: cool air high up, the warm floor of
+    // the palace low down. It is drawn here, once, so the play scene does no
+    // per-frame work for it at all.
+    this.grade = this.add.image(0, 0, 'grade').setOrigin(0, 0).setDepth(4.5);
+
     // A soft darkening at the edges, so the playfield reads as lit from within.
     this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0, 0).setDepth(4).setAlpha(0.9);
 
@@ -541,6 +546,7 @@ export class HudScene extends Phaser.Scene {
     const top = insets.top + 14;
 
     this.vignette.setDisplaySize(width, geometry.playHeight);
+    this.grade.setDisplaySize(width, geometry.playHeight);
     this.weatherWidth = width;
     this.weatherHeight = geometry.playHeight;
 

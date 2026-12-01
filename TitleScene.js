@@ -174,7 +174,7 @@ export class TitleScene extends Phaser.Scene {
     // project's upgrade brief, which is how this game is handed to an AI from
     // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.15.0', {
+      .text(0, 0, 'v0.16.0', {
         fontFamily: FONT,
         fontSize: '10px',
         color: '#6b5a5e'
@@ -371,32 +371,32 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
 
-    if (inRect(x, y, this.rectOf(this.continueZone), 8)) {
+    if (inRect(x, y, this.rectOf(this.continueZone), 16)) {
       this.startContinue();
       return;
     }
 
-    if (inRect(x, y, this.rectOf(this.endlessZone), 8)) {
+    if (inRect(x, y, this.rectOf(this.endlessZone), 16)) {
       this.startEndless();
       return;
     }
 
-    if (inRect(x, y, this.rectOf(this.newZone), 8)) {
+    if (inRect(x, y, this.rectOf(this.newZone), 16)) {
       this.startNewGame();
       return;
     }
 
-    if (this.settingsMenuZone && inRect(x, y, this.rectOf(this.settingsMenuZone), 8)) {
+    if (this.settingsMenuZone && inRect(x, y, this.rectOf(this.settingsMenuZone), 16)) {
       this.openSettings();
       return;
     }
 
-    if (this.settingsPad && inCircle(x, y, this.settingsPad.x, this.settingsPad.y, 30)) {
+    if (this.settingsPad && inCircle(x, y, this.settingsPad.x, this.settingsPad.y, 38)) {
       this.openSettings();
       return;
     }
 
-    if (this.sharePad && inCircle(x, y, this.sharePad.x, this.sharePad.y, 30)) {
+    if (this.sharePad && inCircle(x, y, this.sharePad.x, this.sharePad.y, 38)) {
       this.shareGame();
       return;
     }

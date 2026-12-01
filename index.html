@@ -5,8 +5,8 @@
 <meta name="full-screen" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Shadow Ninja</title>
-<link rel="icon" href="icon.png?v=0.15.0">
-<link rel="stylesheet" href="main.css?v=0.15.0">
+<link rel="icon" href="icon.png?v=0.16.0">
+<link rel="stylesheet" href="main.css?v=0.16.0">
 
 <div id="stage"></div>
 
@@ -27,37 +27,37 @@
 <script type="importmap">
   {
     "imports": {
-      "/main.js": "/main.js?v=0.15.0",
-      "/TitleScene.js": "/TitleScene.js?v=0.15.0",
-      "/LevelSelectScene.js": "/LevelSelectScene.js?v=0.15.0",
-      "/ShopScene.js": "/ShopScene.js?v=0.15.0",
-      "/RecordsScene.js": "/RecordsScene.js?v=0.15.0",
-      "/SettingsScene.js": "/SettingsScene.js?v=0.15.0",
-      "/GameScene.js": "/GameScene.js?v=0.15.0",
-      "/HudScene.js": "/HudScene.js?v=0.15.0",
-      "/TouchControls.js": "/TouchControls.js?v=0.15.0",
-      "/layout.js": "/layout.js?v=0.15.0",
-      "/orientation.js": "/orientation.js?v=0.15.0",
-      "/press.js": "/press.js?v=0.15.0",
-      "/settings.js": "/settings.js?v=0.15.0",
-      "/style.js": "/style.js?v=0.15.0",
-      "/icons.js": "/icons.js?v=0.15.0",
-      "/haptics.js": "/haptics.js?v=0.15.0",
-      "/theme.js": "/theme.js?v=0.15.0",
-      "/textures.js": "/textures.js?v=0.15.0",
-      "/sprites.js": "/sprites.js?v=0.15.0",
-      "/smooth.js": "/smooth.js?v=0.15.0",
-      "/scenery.js": "/scenery.js?v=0.15.0",
-      "/weather.js": "/weather.js?v=0.15.0",
-      "/palette.js": "/palette.js?v=0.15.0",
-      "/sound.js": "/sound.js?v=0.15.0",
-      "/levels.js": "/levels.js?v=0.15.0",
-      "/progress.js": "/progress.js?v=0.15.0",
-      "/trial.js": "/trial.js?v=0.15.0",
-      "/upgrade.js": "/upgrade.js?v=0.15.0",
-      "/format.js": "/format.js?v=0.15.0",
-      "/PixelRenderer.js": "/PixelRenderer.js?v=0.15.0",
-      "/symbols.js": "/symbols.js?v=0.15.0"
+      "/main.js": "/main.js?v=0.16.0",
+      "/TitleScene.js": "/TitleScene.js?v=0.16.0",
+      "/LevelSelectScene.js": "/LevelSelectScene.js?v=0.16.0",
+      "/ShopScene.js": "/ShopScene.js?v=0.16.0",
+      "/RecordsScene.js": "/RecordsScene.js?v=0.16.0",
+      "/SettingsScene.js": "/SettingsScene.js?v=0.16.0",
+      "/GameScene.js": "/GameScene.js?v=0.16.0",
+      "/HudScene.js": "/HudScene.js?v=0.16.0",
+      "/TouchControls.js": "/TouchControls.js?v=0.16.0",
+      "/layout.js": "/layout.js?v=0.16.0",
+      "/orientation.js": "/orientation.js?v=0.16.0",
+      "/press.js": "/press.js?v=0.16.0",
+      "/settings.js": "/settings.js?v=0.16.0",
+      "/style.js": "/style.js?v=0.16.0",
+      "/icons.js": "/icons.js?v=0.16.0",
+      "/haptics.js": "/haptics.js?v=0.16.0",
+      "/theme.js": "/theme.js?v=0.16.0",
+      "/textures.js": "/textures.js?v=0.16.0",
+      "/sprites.js": "/sprites.js?v=0.16.0",
+      "/smooth.js": "/smooth.js?v=0.16.0",
+      "/scenery.js": "/scenery.js?v=0.16.0",
+      "/weather.js": "/weather.js?v=0.16.0",
+      "/palette.js": "/palette.js?v=0.16.0",
+      "/sound.js": "/sound.js?v=0.16.0",
+      "/levels.js": "/levels.js?v=0.16.0",
+      "/progress.js": "/progress.js?v=0.16.0",
+      "/trial.js": "/trial.js?v=0.16.0",
+      "/upgrade.js": "/upgrade.js?v=0.16.0",
+      "/format.js": "/format.js?v=0.16.0",
+      "/PixelRenderer.js": "/PixelRenderer.js?v=0.16.0",
+      "/symbols.js": "/symbols.js?v=0.16.0"
     }
   }
 </script>
@@ -66,7 +66,7 @@
      Classic scripts run before module scripts, which are deferred, so main.js
      can rely on `Phaser` already existing without importing anything. -->
 <script src="phaser.min.js"></script>
-<script type="module" src="main.js?v=0.15.0"></script>
+<script type="module" src="main.js?v=0.16.0"></script>
 
 <!-- The service worker keeps the game playable offline and swaps in a new build
      the moment it exists, so an old copy can never hold the screen. On the very
@@ -115,7 +115,7 @@
      comes back with the new build, so a lagging copy heals on its own. -->
 <script>
   (function () {
-    var BUILD = '0.15.0';
+    var BUILD = '0.16.0';
     var attempts = 0;
 
     try {
