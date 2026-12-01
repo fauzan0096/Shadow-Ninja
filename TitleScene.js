@@ -174,7 +174,7 @@ export class TitleScene extends Phaser.Scene {
     // project's upgrade brief, which is how this game is handed to an AI from
     // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.14.0', {
+      .text(0, 0, 'v0.15.0', {
         fontFamily: FONT,
         fontSize: '10px',
         color: '#6b5a5e'
@@ -356,7 +356,7 @@ export class TitleScene extends Phaser.Scene {
   /// One action per press, whichever path of input reported it.
   guardTap() {
     const now = Date.now();
-    if (now - (this.lastTapAt || 0) < 320) return false;
+    if (now - (this.lastTapAt || 0) < 150) return false;
     this.lastTapAt = now;
     return true;
   }

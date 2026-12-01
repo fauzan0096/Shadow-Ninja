@@ -252,15 +252,26 @@ export function addForeground(scene, level, levelIndex) {
     }
   }
 
-  // The near edge of the roof, in front of the stone the ninja stands on.
-  g.fillStyle(0x040208, 0.92);
-  g.fillRect(-260, level.height - 16, width, 40);
+  // Never a bar across the bottom: the near edge of the roof only shows as
+  // broken shapes, so the closest layer adds depth without drawing a line over
+  // the picture the ninja is standing in.
+  g.fillStyle(0x040208, 0.86);
+  let edge = -300;
 
-  // A few chips of moonlight on that near edge, so the closest thing on screen
-  // is still lit from the same place as everything else.
-  g.fillStyle(theme.accent, 0.12);
-  for (let i = 0; i < width / 220; i += 1) {
-    g.fillRect(-260 + random() * width, level.height - 15, 26, 2);
+  while (edge < width) {
+    const span = 90 + random() * 150;
+    const rise = 10 + random() * 18;
+
+    g.fillTriangle(
+      edge,
+      level.height + 4,
+      edge + span,
+      level.height + 4,
+      edge + span * 0.4,
+      level.height - rise
+    );
+
+    edge += span + 220 + random() * 340;
   }
 }
 
@@ -302,7 +313,7 @@ export function addEmbers(scene, level) {
       .setDepth(3)
       .setScale(0.03 + Math.random() * 0.02)
       .setAlpha(0.5)
-      .setTint(Math.random() < 0.5 ? 0xff6a4a : 0xff2f45);
+      .setTint(Math.random() < 0.5 ? 0xc4663f : 0x9a3a28);
 
     scene.tweens.add({
       targets: ember,

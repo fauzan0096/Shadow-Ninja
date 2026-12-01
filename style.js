@@ -10,32 +10,32 @@
 // menus read as carved stone standing in a room rather than flat cards.
 
 export const COLORS = {
-  ink: 0x08040a,
-  inkDeep: 0x0d0508,
-  panel: 0x1c0a10,
-  panelDark: 0x140609,
-  panelFace: 0x2b1018,
-  panelBase: 0x0d0407,
-  ember: 0xff3348,
-  emberDim: 0x8f1f2c,
-  emberSoft: 0xd9535f,
-  gold: 0xf0b45a,
-  goldLight: 0xffd98a,
-  jade: 0x8fe6c6,
-  jadeDeep: 0x2c7d68,
-  paper: 0xf7ecdd,
-  muted: 0xcdb6b6
+  ink: 0x07060b,
+  inkDeep: 0x0b0810,
+  panel: 0x1b1116,
+  panelDark: 0x120b0f,
+  panelFace: 0x2a1b21,
+  panelBase: 0x0b0609,
+  ember: 0xc4463f,
+  emberDim: 0x7a2b2c,
+  emberSoft: 0xb2554f,
+  gold: 0xc9a26a,
+  goldLight: 0xe6c898,
+  jade: 0x8fb8a5,
+  jadeDeep: 0x3b6a5c,
+  paper: 0xe9e3d3,
+  muted: 0xb2a49f
 };
 
 export const TEXT = {
-  paper: '#f7ecdd',
-  paperDim: '#e7dcd0',
-  muted: '#cdb6b6',
-  dim: '#a98f95',
-  gold: '#f0b45a',
-  goldLight: '#ffd98a',
-  jade: '#8fe6c6',
-  ember: '#ff8b98'
+  paper: '#e9e3d3',
+  paperDim: '#d8d0c1',
+  muted: '#b2a49f',
+  dim: '#8f8079',
+  gold: '#c9a26a',
+  goldLight: '#e6c898',
+  jade: '#8fb8a5',
+  ember: '#d97b74'
 };
 
 /// The night the menus stand in: black at the top, the palace's red low down.

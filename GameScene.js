@@ -485,7 +485,7 @@ export class GameScene extends Phaser.Scene {
         .setDepth(3)
         .setScale(3.4, 1.5)
         .setAlpha(0.22)
-        .setTint(0xff5f6a)
+        .setTint(0xff9a5a)
         .setBlendMode(Phaser.BlendModes.ADD);
     }
 
@@ -1823,7 +1823,7 @@ export class GameScene extends Phaser.Scene {
           return;
         }
 
-        this.hitStop(40);
+        this.hitStop(26);
         this.spawnSparks(this.player.x, this.player.y - 24, false);
       }
 
@@ -1874,7 +1874,7 @@ export class GameScene extends Phaser.Scene {
 
     this.bossHealth = Math.max(0, this.bossHealth - amount);
     sound.play('hit');
-    this.hitStop(60);
+    this.hitStop(45);
     this.cameras.main.shake(120, 0.006);
     this.spawnSparks(this.boss.x, this.boss.y - 60, amount > 1);
 
@@ -2097,7 +2097,7 @@ export class GameScene extends Phaser.Scene {
 
         this.cameras.main.shake(80, 0.005);
         sound.play('hit');
-        this.hitStop(40);
+        this.hitStop(26);
         this.spawnSparks(enemy.x + enemy.facing * 22, enemy.y - 36, false);
         return;
       }
@@ -2108,7 +2108,7 @@ export class GameScene extends Phaser.Scene {
     if (enemy.shieldImage) enemy.shieldImage.setVisible(false);
     if (enemy.shadowImage) enemy.shadowImage.setAlpha(0);
     sound.play('hit');
-    this.hitStop(this.attackHeavy ? 90 : 55);
+    this.hitStop(this.attackHeavy ? 70 : 42);
     this.spawnSparks(enemy.x, enemy.y - 36, this.attackHeavy);
     enemy.setVelocity(0, 0);
     enemy.disableBody(true, false);

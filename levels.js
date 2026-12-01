@@ -216,6 +216,36 @@ const RED_BLACK = {
 
 Object.assign(THEMES, RED_BLACK);
 
+/// A colour taken towards grey. One moon over one palace does that to
+/// everything under it, and a picture that keeps its paint-box brightness on a
+/// phone reads as a toy rather than as a place.
+function calm(color, amount) {
+  const red = (color >> 16) & 0xff;
+  const green = (color >> 8) & 0xff;
+  const blue = color & 0xff;
+  const grey = Math.round(0.299 * red + 0.587 * green + 0.114 * blue);
+
+  const mix = (value) => Math.round(value + (grey - value) * amount);
+
+  return (mix(red) << 16) | (mix(green) << 8) | mix(blue);
+}
+
+function calmString(color, amount) {
+  const value = parseInt(color.slice(1), 16);
+  return `#${calm(value, amount).toString(16).padStart(6, '0')}`;
+}
+
+// Every roof is calmed once, here, rather than in twenty level entries: the
+// whole palace then reads as one night under one moon.
+for (const theme of Object.values(THEMES)) {
+  theme.far = calm(theme.far, 0.16);
+  theme.near = calm(theme.near, 0.2);
+  theme.accent = calm(theme.accent, 0.28);
+  theme.moon = calm(theme.moon, 0.18);
+  theme.stone = calm(theme.stone, 0.1);
+  theme.sky = theme.sky.map((color) => calmString(color, 0.26));
+}
+
 /// The wall pair and gate ledge at the end of a level: walk under the first wall,
 /// climb the chimney between them, and step onto the ledge holding the gate.
 function chimney(x) {

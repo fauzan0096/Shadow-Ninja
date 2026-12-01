@@ -53,6 +53,9 @@ export class HudScene extends Phaser.Scene {
 
     this.band = this.add.graphics().setDepth(5);
 
+    // The band rises out of the playfield instead of starting on a line.
+    this.bandFade = this.add.image(0, 0, 'bandfade').setOrigin(0, 0).setDepth(5);
+
     // A soft darkening at the edges, so the playfield reads as lit from within.
     this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0, 0).setDepth(4).setAlpha(0.9);
 
@@ -70,7 +73,7 @@ export class HudScene extends Phaser.Scene {
     this.lifeIcons = [];
     for (let i = 0; i < 6; i += 1) {
       this.lifeIcons.push(
-        this.add.image(0, 0, 'icon-heart').setDepth(30).setTint(0xff5f78)
+        this.add.image(0, 0, 'icon-heart').setDepth(30).setTint(0xc4463f)
       );
     }
 
@@ -542,12 +545,14 @@ export class HudScene extends Phaser.Scene {
     this.weatherHeight = geometry.playHeight;
 
     this.band.clear();
-    this.band.fillStyle(0x0b0509, 0.97);
-    this.band.fillRect(0, bandTop, width, bandBottom - bandTop);
-    this.band.fillStyle(0x1a0a10, 1);
-    this.band.fillRect(0, bandTop, width, 6);
-    this.band.fillStyle(COLORS.gold, 0.45);
-    this.band.fillRect(0, bandTop + 1, width, 1);
+
+    // No strip and no gold hairline across the top: the stone simply deepens
+    // out of the air over the first few dozen pixels, so nothing cuts the
+    // screen in the middle.
+    this.band.fillStyle(0x0a0609, 0.97);
+    this.band.fillRect(0, bandTop + 26, width, bandBottom - bandTop - 26);
+
+    this.bandFade.setPosition(0, bandTop).setDisplaySize(width, 28);
 
     // Lives, top left of the playfield.
     const lifeSize = Math.min(26, Math.max(17, width * 0.062));

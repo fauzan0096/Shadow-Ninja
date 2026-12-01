@@ -5,16 +5,19 @@
 // deep red and black: cloth falls from crimson into near-black, steel catches a
 // cold highlight, and the eyes and lantern trims glow warm.
 
-const OUTLINE = 'rgba(5,2,3,0.9)';
-const CLOTH_LIGHT = '#4d0f1b';
-const CLOTH = '#2a0810';
-const CLOTH_DARK = '#120407';
-const RED = '#ff2f45';
-const RED_DIM = '#7a0d1c';
-const GOLD = '#ffb347';
-const STEEL_LIGHT = '#ffe6ea';
-const STEEL = '#b9838f';
-const STEEL_DARK = '#5c3a44';
+// One moon over a night palace does not light cloth into crimson and steel into
+// white: the whole figure is held down towards its own shadow, with a single warm
+// note kept for the sash so the ninja can still be read in one look.
+const OUTLINE = 'rgba(4,4,7,0.9)';
+const CLOTH_LIGHT = '#3b2c36';
+const CLOTH = '#221920';
+const CLOTH_DARK = '#0f0b10';
+const RED = '#a8443f';
+const RED_DIM = '#6d2422';
+const GOLD = '#c9a26a';
+const STEEL_LIGHT = '#dfe3e6';
+const STEEL = '#98a0a8';
+const STEEL_DARK = '#4d5358';
 
 function linear(ctx, y0, y1, top, bottom) {
   const gradient = ctx.createLinearGradient(0, y0, 0, y1);
@@ -95,18 +98,18 @@ function drawNinja(ctx, frame) {
   // Legs.
   for (const leg of legs) {
     stroke(ctx, leg, 8, linear(ctx, 36, 58, CLOTH, CLOTH_DARK));
-    stroke(ctx, leg, 3, 'rgba(255,90,110,0.15)');
+    stroke(ctx, leg, 3, 'rgba(214,146,128,0.15)');
   }
 
   // Torso and sash.
   const torsoY = 20 + lean;
   fillRound(ctx, 16, torsoY, 16, 20, 5, linear(ctx, torsoY, torsoY + 20, CLOTH_LIGHT, CLOTH_DARK));
-  rim(ctx, 16, torsoY, 16, 20, 5, 'rgba(255,90,110,0.32)');
+  rim(ctx, 16, torsoY, 16, 20, 5, 'rgba(214,146,128,0.32)');
   fillRound(ctx, 16, torsoY + 12, 16, 3, 1.5, linear(ctx, torsoY + 12, torsoY + 15, RED, RED_DIM));
 
   // Leading arm.
   stroke(ctx, [[31, torsoY + 5], [34, torsoY + 11], [32, torsoY + 16]], 4.6, CLOTH);
-  stroke(ctx, [[31, torsoY + 5], [34, torsoY + 11], [32, torsoY + 16]], 1.6, 'rgba(255,90,110,0.22)');
+  stroke(ctx, [[31, torsoY + 5], [34, torsoY + 11], [32, torsoY + 16]], 1.6, 'rgba(214,146,128,0.22)');
 
   // Scarf knot at the neck.
   fillRound(ctx, 18, torsoY - 1, 12, 3, 1.5, RED);
@@ -118,7 +121,7 @@ function drawNinja(ctx, frame) {
   ctx.fillStyle = linear(ctx, headY - 10, headY + 10, CLOTH_LIGHT, CLOTH_DARK);
   ctx.fill();
   ctx.lineWidth = 1.2;
-  ctx.strokeStyle = 'rgba(255,90,110,0.38)';
+  ctx.strokeStyle = 'rgba(214,146,128,0.38)';
   ctx.stroke();
 
   ctx.beginPath();
@@ -207,7 +210,7 @@ function drawArcher(ctx, frame) {
 
   // Torso.
   fillRound(ctx, 17, 20, 14, 20, 5, linear(ctx, 20, 40, CLOTH_LIGHT, CLOTH_DARK));
-  rim(ctx, 17, 20, 14, 20, 5, 'rgba(255,90,110,0.3)');
+  rim(ctx, 17, 20, 14, 20, 5, 'rgba(214,146,128,0.3)');
   fillRound(ctx, 18, 33, 12, 2.6, 1.3, RED_DIM);
 
   // Arm reaching to the bow.
@@ -222,7 +225,7 @@ function drawArcher(ctx, frame) {
   ctx.fillStyle = linear(ctx, 4, 22, CLOTH_LIGHT, CLOTH_DARK);
   ctx.fill();
   ctx.lineWidth = 1.1;
-  ctx.strokeStyle = 'rgba(255,90,110,0.35)';
+  ctx.strokeStyle = 'rgba(214,146,128,0.35)';
   ctx.stroke();
   fillRound(ctx, 18, 11, 12, 5, 2.2, '#170409');
 
@@ -261,7 +264,7 @@ function drawWarlord(ctx, frame) {
 
   // Torso.
   fillRound(ctx, 20, 30, 32, 32, 9, linear(ctx, 30, 62, '#3d0c16', '#0d0406'));
-  rim(ctx, 20, 30, 32, 32, 9, 'rgba(255,90,110,0.4)');
+  rim(ctx, 20, 30, 32, 32, 9, 'rgba(214,146,128,0.4)');
 
   // Plate and belt.
   fillRound(ctx, 25, 34, 22, 14, 4, linear(ctx, 34, 48, '#8a5a20', '#3a2210'));
@@ -312,7 +315,7 @@ function drawSwordmaster(ctx, frame) {
 
   // Robe.
   fillRound(ctx, 16, 20, 16, 21, 5, linear(ctx, 20, 41, '#5a1020', '#0e0407'));
-  rim(ctx, 16, 20, 16, 21, 5, 'rgba(255,90,110,0.35)');
+  rim(ctx, 16, 20, 16, 21, 5, 'rgba(214,146,128,0.35)');
   fillRound(ctx, 16, 36, 16, 3, 1.5, linear(ctx, 36, 39, RED, RED_DIM));
 
   // Arm along the blade.
@@ -353,13 +356,13 @@ function drawKunoichi(ctx, frame) {
   // Legs.
   for (const leg of legs) {
     stroke(ctx, leg, 7.6, linear(ctx, 36, 58, CLOTH, CLOTH_DARK));
-    stroke(ctx, leg, 2.6, 'rgba(255,90,110,0.15)');
+    stroke(ctx, leg, 2.6, 'rgba(214,146,128,0.15)');
   }
 
   // Slimmer torso with a red sash.
   const torsoY = 20 + lean;
   fillRound(ctx, 17, torsoY, 14, 20, 5, linear(ctx, torsoY, torsoY + 20, CLOTH_LIGHT, CLOTH_DARK));
-  rim(ctx, 17, torsoY, 14, 20, 5, 'rgba(255,90,110,0.32)');
+  rim(ctx, 17, torsoY, 14, 20, 5, 'rgba(214,146,128,0.32)');
   fillRound(ctx, 17, torsoY + 12, 14, 3, 1.5, linear(ctx, torsoY + 12, torsoY + 15, RED, RED_DIM));
 
   // Leading arm.
@@ -375,7 +378,7 @@ function drawKunoichi(ctx, frame) {
   ctx.fillStyle = linear(ctx, headY - 10, headY + 10, CLOTH_LIGHT, CLOTH_DARK);
   ctx.fill();
   ctx.lineWidth = 1.2;
-  ctx.strokeStyle = 'rgba(255,90,110,0.38)';
+  ctx.strokeStyle = 'rgba(214,146,128,0.38)';
   ctx.stroke();
 
   fillRound(ctx, 17, headY - 2, 14, 6, 2.5, linear(ctx, headY - 2, headY + 4, '#3a0b14', '#170409'));

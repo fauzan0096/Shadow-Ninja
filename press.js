@@ -10,6 +10,29 @@ import { gamePoint } from './orientation.js';
 
 const watched = new WeakSet();
 
+/// A soft ring under the finger, gone in a fifth of a second. A menu that
+/// answers the instant it is touched never feels slow, however much work the
+/// scene underneath is doing before it changes.
+function showPress(scene, x, y) {
+  if (!scene || !scene.add || !scene.textures || !scene.textures.exists('glow')) return;
+
+  const ring = scene.add
+    .image(x, y, 'glow')
+    .setDepth(999)
+    .setScale(0.16)
+    .setAlpha(0.5)
+    .setTint(0xe6c898);
+
+  scene.tweens.add({
+    targets: ring,
+    scale: 0.44,
+    alpha: 0,
+    duration: 220,
+    ease: 'Quad.easeOut',
+    onComplete: () => ring.destroy()
+  });
+}
+
 /// Calls `handler(gameX, gameY)` for every press on the game canvas.
 export function watchPress(scene, handler) {
   if (watched.has(scene)) return;
@@ -32,10 +55,11 @@ export function watchPress(scene, handler) {
     // Safari can deliver the pointer and the compatibility mouse event for the
     // same finger; only the first of the pair counts.
     const now = Date.now();
-    if (now - last < 40) return;
+    if (now - last < 14) return;
     last = now;
 
     const point = gamePoint(game, pageX, pageY);
+    showPress(scene, point.x, point.y);
     handler(point.x, point.y);
   };
 

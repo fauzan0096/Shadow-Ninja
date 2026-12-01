@@ -392,13 +392,33 @@ function makeVignette(scene) {
 
   const shade = ctx.createRadialGradient(64, 64, 20, 64, 64, 78);
   shade.addColorStop(0, 'rgba(0,0,0,0)');
-  shade.addColorStop(0.62, 'rgba(4,1,2,0.22)');
-  shade.addColorStop(1, 'rgba(2,0,1,0.72)');
+  shade.addColorStop(0.64, 'rgba(4,1,2,0.16)');
+  shade.addColorStop(1, 'rgba(2,0,1,0.5)');
 
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, 128, 128);
 
   scene.textures.addCanvas('vignette', canvas);
+}
+
+/// The control band fading up out of the playfield: without it the band starts
+/// on a hard line across the screen, and one line is enough to make the whole
+/// picture look cut in two.
+function makeBandFade(scene) {
+  if (scene.textures.exists('bandfade')) return;
+  const canvas = canvasOf(8, 64);
+  const ctx = canvas.getContext('2d');
+
+  const fade = ctx.createLinearGradient(0, 0, 0, 64);
+  fade.addColorStop(0, 'rgba(10,6,9,0)');
+  fade.addColorStop(0.35, 'rgba(10,6,9,0.55)');
+  fade.addColorStop(0.7, 'rgba(10,6,9,0.92)');
+  fade.addColorStop(1, 'rgba(10,6,9,0.98)');
+
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 8, 64);
+
+  scene.textures.addCanvas('bandfade', canvas);
 }
 
 /// A very slight colour grade: cool air at the top of the frame, the warm floor
@@ -410,10 +430,10 @@ function makeGrade(scene) {
   const ctx = canvas.getContext('2d');
 
   const grade = ctx.createLinearGradient(0, 0, 0, 128);
-  grade.addColorStop(0, 'rgba(86,122,190,0.10)');
-  grade.addColorStop(0.42, 'rgba(120,140,190,0.02)');
-  grade.addColorStop(0.72, 'rgba(255,138,90,0.04)');
-  grade.addColorStop(1, 'rgba(255,108,70,0.09)');
+  grade.addColorStop(0, 'rgba(86,122,190,0.07)');
+  grade.addColorStop(0.42, 'rgba(120,140,190,0.015)');
+  grade.addColorStop(0.72, 'rgba(255,138,90,0.03)');
+  grade.addColorStop(1, 'rgba(255,108,70,0.06)');
 
   ctx.fillStyle = grade;
   ctx.fillRect(0, 0, 4, 128);
@@ -562,6 +582,7 @@ export function buildWorldTextures(scene) {
   makeMist(scene);
   makeShuriken(scene);
   makeVignette(scene);
+  makeBandFade(scene);
   makeGrade(scene);
   makeShadow(scene);
   makeRaindrop(scene);
