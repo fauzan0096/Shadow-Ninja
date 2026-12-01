@@ -8,6 +8,7 @@ import { buildSpriteTextures } from './sprites.js';
 import { LEVELS } from './levels.js';
 import { loadProgress, isUnlocked, resetProgress } from './progress.js';
 import { watchPress, inRect, inCircle } from './press.js';
+import { copyUpgradeBrief, loadUpgradeBrief } from './upgrade.js';
 import { safeInsets } from './layout.js';
 import { COLORS, drawStoneButton } from './style.js';
 import { sound } from './sound.js';
@@ -26,6 +27,10 @@ export class TitleScene extends Phaser.Scene {
     buildWorldTextures(this);
     buildSpriteTextures(this);
     registerIcons(this, ['volume-2', 'volume-x', 'settings', 'share-2']);
+
+    // The upgrade brief is pulled in while the menu sits idle, so a tap on the
+    // build number can copy it without waiting for the network.
+    loadUpgradeBrief();
 
     this.confirmNew = false;
 
@@ -165,15 +170,20 @@ export class TitleScene extends Phaser.Scene {
       .setAlpha(0);
 
     // The build running on screen, in the corner: if this is missing from the
-    // title, the game being played is not this copy.
+    // title, the game being played is not this copy. Tapping it copies the
+    // project's upgrade brief, which is how this game is handed to an AI from
+    // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.10.0', {
+      .text(0, 0, 'v0.11.0', {
         fontFamily: FONT,
         fontSize: '10px',
         color: '#6b5a5e'
       })
       .setOrigin(0, 0.5)
-      .setDepth(6);
+      .setDepth(6)
+      .setInteractive();
+
+    this.buildText.on('pointerdown', () => this.copyBrief());
 
     this.applyMute(sound.isMuted());
 
@@ -388,6 +398,21 @@ export class TitleScene extends Phaser.Scene {
 
     if (this.sharePad && inCircle(x, y, this.sharePad.x, this.sharePad.y, 30)) {
       this.shareGame();
+      return;
+    }
+
+    // The build number in the corner hands the upgrade brief to the clipboard.
+    const build = this.buildText;
+    if (
+      build &&
+      inRect(
+        x,
+        y,
+        { x: build.x, y: build.y - build.height / 2, w: build.width, h: build.height },
+        14
+      )
+    ) {
+      this.copyBrief();
     }
   }
 
@@ -486,6 +511,17 @@ export class TitleScene extends Phaser.Scene {
     this.toast.setText(message).setAlpha(0);
     this.tweens.killTweensOf(this.toast);
     this.tweens.add({ targets: this.toast, alpha: 1, duration: 180, hold: 1500, yoyo: true });
+  }
+
+  /// Copies the project's upgrade brief, so it can be pasted into an AI. The
+  /// brief is the document at the root of the game (UPGRADE.md).
+  copyBrief() {
+    if (!this.guardTap()) return;
+
+    copyUpgradeBrief((copied, message) => {
+      if (copied) sound.play('clear');
+      this.showToast(message);
+    });
   }
 
   /// The opening shot: the dark lifts off the gate, the title settles into
