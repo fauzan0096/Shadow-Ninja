@@ -174,6 +174,94 @@ export function paintScenery(scene, level, levelIndex) {
     .setScrollFactor(0.7)
     .setAlpha(0.14)
     .setTint(theme.accent);
+
+  // A colder haze lying far behind, and a warmer one close in, so the air has
+  // depth as well as the silhouettes do.
+  scene.add
+    .tileSprite(level.width / 2, level.groundY - 160, level.width, 320, 'mist')
+    .setDepth(-96)
+    .setScrollFactor(0.34)
+    .setAlpha(0.07)
+    .setTint(0x8fb6d9);
+
+  scene.add
+    .tileSprite(level.width / 2, level.groundY - 26, level.width, 190, 'mist')
+    .setDepth(-50)
+    .setScrollFactor(0.92)
+    .setAlpha(0.09)
+    .setTint(theme.accent);
+
+  // The shaft of moonlight drifts, so the light in the air is never a still
+  // triangle painted onto the sky.
+  scene.tweens.add({
+    targets: shaft,
+    x: 70,
+    duration: 16000,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.easeInOut'
+  });
+
+  // The nearest layer last, so it sits over everything behind it.
+  addForeground(scene, level, levelIndex);
+}
+
+/// A small deterministic generator, so a baked layer looks the same every time it
+/// is painted instead of shimmering when the roof is rebuilt.
+function seeded(seed) {
+  let value = seed;
+  return () => {
+    value = (value * 16807) % 2147483647;
+    return value / 2147483647;
+  };
+}
+
+/// The nearest layer, in front of the playfield: the dark shapes a rooftop runner
+/// passes behind. It is kept to the top and the bottom of the frame on purpose,
+/// because a foreground that covers the play area costs more than it buys.
+export function addForeground(scene, level, levelIndex) {
+  const kind = SCENERY_BY_LEVEL[levelIndex] || 'rooftops';
+  const theme = level.theme;
+  const random = seeded(level.width + levelIndex * 977);
+
+  const width = level.width * 1.3 + 1600;
+  const g = scene.add.graphics().setDepth(21).setScrollFactor(1.18);
+
+  // Cloth and vines hanging along the top edge.
+  let x = -260;
+  while (x < width) {
+    const w = 40 + random() * 90;
+    const h = 26 + random() * 64;
+
+    g.fillStyle(0x05030a, 0.96);
+    g.fillRect(x, -6, w, h);
+    g.fillTriangle(x, h - 6, x + w, h - 6, x + w / 2, h + 14);
+
+    x += w + 150 + random() * 260;
+  }
+
+  // Pillars close to the lens where the place has them, so the palace reads as
+  // a palace even this near to the camera.
+  if (kind === 'palace' || kind === 'bamboo') {
+    const pillarW = kind === 'palace' ? 30 : 14;
+    const pillarH = kind === 'palace' ? 130 : 240;
+
+    g.fillStyle(0x05030a, 0.9);
+    for (let px = -200; px < width; px += 520) {
+      g.fillRect(px, -6, pillarW, pillarH);
+    }
+  }
+
+  // The near edge of the roof, in front of the stone the ninja stands on.
+  g.fillStyle(0x040208, 0.92);
+  g.fillRect(-260, level.height - 16, width, 40);
+
+  // A few chips of moonlight on that near edge, so the closest thing on screen
+  // is still lit from the same place as everything else.
+  g.fillStyle(theme.accent, 0.12);
+  for (let i = 0; i < width / 220; i += 1) {
+    g.fillRect(-260 + random() * width, level.height - 15, 26, 2);
+  }
 }
 
 /// Slow banks of mist drifting across the middle distance.

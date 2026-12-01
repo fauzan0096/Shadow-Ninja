@@ -294,6 +294,16 @@ export class GameScene extends Phaser.Scene {
       .setDisplaySize(this.level.width, this.level.height)
       .setDepth(-100);
 
+    // The halo the moon throws into the air around it, which is what makes the
+    // sky read as lit from somewhere rather than as a painted gradient.
+    this.add
+      .image(this.level.width * 0.26, 130, 'glow')
+      .setScale(13)
+      .setDepth(-99.5)
+      .setAlpha(0.13)
+      .setTint(theme.moon)
+      .setBlendMode(Phaser.BlendModes.ADD);
+
     this.add
       .image(this.level.width * 0.26, 130, 'moon')
       .setScale(2.4)
@@ -316,6 +326,11 @@ export class GameScene extends Phaser.Scene {
     addMist(this, this.level);
     addFireflies(this, this.level);
     addEmbers(this, this.level);
+
+    // One slight grade over the whole frame, stretched over the view each frame:
+    // cool air high up and the warm floor of the palace low down. It is what
+    // makes the roof read as a photograph of a place rather than a drawing.
+    this.grade = this.add.image(0, 0, 'grade').setDepth(28).setScale(1);
   }
 
   // ---------------------------------------------------------------- world
@@ -840,7 +855,22 @@ export class GameScene extends Phaser.Scene {
     this.wasGrounded = true;
     this.lastFallSpeed = 0;
 
-    this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
+    // A soft shadow under the feet, so the ninja stands on the stone instead of
+    // floating over it. It sits on the last ground he touched when he jumps.
+    this.playerShadow = this.add
+      .image(this.player.x, this.player.y + 2, 'shadow')
+      .setDepth(3.5)
+      .setAlpha(0.42)
+      .setScale(0.95, 0.5);
+    this.shadowGroundY = this.player.y;
+    this.squashTween = null;
+
+    const camera = this.cameras.main;
+    camera.startFollow(this.player, true, 0.14, 0.14);
+
+    // A dead zone of a few dozen pixels keeps the ninja still in the frame while
+    // he runs, instead of the whole roof sliding with every step.
+    if (camera.setDeadzone) camera.setDeadzone(150, 90);
   }
 
   buildEnemies() {
@@ -878,6 +908,14 @@ export class GameScene extends Phaser.Scene {
       enemy.patrolSpeed = (def.speed || 0) * this.pace;
       enemy.homeX = def.x;
       enemy.alive = true;
+
+      // Its own shadow on the stone, so the whole line of them stands on the
+      // roof rather than on top of the painting of it.
+      enemy.shadowImage = this.add
+        .image(def.x, this.level.groundY + 2, 'shadow')
+        .setDepth(3.5)
+        .setAlpha(0.3)
+        .setScale(0.8, 0.34);
 
       if (type !== 'archer' && type !== 'sword') enemy.setVelocityX(-enemy.patrolSpeed);
       if (type === 'archer' || type === 'sword') enemy.setVelocityX(0);
@@ -948,6 +986,7 @@ export class GameScene extends Phaser.Scene {
     sound.update();
 
     if (this.player && this.scarf) this.updateScarf();
+    if (this.player) this.updateFrame();
 
     // Thrown shuriken keep spinning on their way across the screen.
     if (this.shurikenGroup) {
@@ -984,6 +1023,7 @@ export class GameScene extends Phaser.Scene {
         const impact = this.lastFallSpeed || 0;
         if (impact > 240) {
           this.spawnDust(this.player.x, this.player.y, Math.min(7, 2 + Math.round(impact / 200)));
+          this.squash(1.14, 0.84, 170);
         }
       }
 
@@ -1072,6 +1112,7 @@ export class GameScene extends Phaser.Scene {
 
       if (canGroundJump) {
         this.player.setVelocityY(-this.jumpSpeed);
+        this.squash(0.92, 1.1, 150);
         this.jumpQueuedAt = -9999;
         this.lastGroundAt = -9999;
         sound.play('jump');
@@ -1141,6 +1182,51 @@ export class GameScene extends Phaser.Scene {
     g.strokePoints(shape, true);
   }
 
+  /// The small frame work that has to happen every step: the shadows under the
+  /// standing figures, the grade over the view, and the look ahead the camera
+  /// gives the ninja so what is coming is already in the frame.
+  updateFrame() {
+    const camera = this.cameras.main;
+    const body = this.player.body;
+    const grounded = body.blocked.down || body.touching.down;
+
+    if (grounded) this.shadowGroundY = this.player.y;
+
+    const groundY = this.shadowGroundY || this.player.y;
+    const lift = Math.max(0, groundY - this.player.y);
+    const fade = Math.max(0.16, 1 - lift / 150);
+
+    if (this.playerShadow) {
+      this.playerShadow
+        .setPosition(this.player.x, groundY + 2)
+        .setAlpha(0.42 * fade)
+        .setScale(0.95 * Math.max(0.55, fade), 0.5 * Math.max(0.55, fade));
+    }
+
+    for (const enemy of this.enemyList || []) {
+      if (!enemy.alive || !enemy.shadowImage) continue;
+      enemy.shadowImage.setPosition(enemy.x, enemy.y + 2);
+    }
+
+    if (this.bossShadow && this.bossAlive && this.boss) {
+      this.bossShadow.setPosition(this.boss.x, this.boss.y + 2);
+    }
+
+    if (this.grade && camera.worldView) {
+      const view = camera.worldView;
+      this.grade
+        .setPosition(view.centerX, view.centerY)
+        .setDisplaySize(view.width * 1.02, view.height * 1.02);
+    }
+
+    // The camera leans the way he is running, so the roof ahead is in frame
+    // before he reaches it.
+    if (camera.setFollowOffset) {
+      const lean = Math.min(1, Math.abs(body.velocity.x) / this.runSpeed);
+      camera.setFollowOffset(-this.facing * 46 * lean, 0);
+    }
+  }
+
   /// Puffs of dust kicked up where the ninja lands.
   spawnDust(x, y, count) {
     for (let i = 0; i < count; i += 1) {
@@ -1192,6 +1278,39 @@ export class GameScene extends Phaser.Scene {
         onComplete: () => spark.destroy()
       });
     }
+  }
+
+  /// A very short freeze on a blow that lands, which is what makes a hit read
+  /// as contact rather than as a number changing. Only physics stops, so the
+  /// sparks and the sound carry on over the held frame.
+  hitStop(ms) {
+    const world = this.physics && this.physics.world;
+    if (!world || ms <= 0 || world.isPaused) return;
+
+    world.pause();
+    this.time.delayedCall(ms, () => {
+      if (world) world.resume();
+    });
+  }
+
+  /// A couple of pixels of squash, and the spring back that undoes it. Small on
+  /// purpose: any more and the ninja stops reading as a person.
+  squash(scaleX, scaleY, ms) {
+    if (!this.player) return;
+
+    if (this.squashTween) this.squashTween.stop();
+
+    this.player.setScale(scaleX, scaleY);
+    this.squashTween = this.tweens.add({
+      targets: this.player,
+      scaleX: 1,
+      scaleY: 1,
+      duration: ms,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        this.squashTween = null;
+      }
+    });
   }
 
   playAnim(name) {
@@ -1283,6 +1402,12 @@ export class GameScene extends Phaser.Scene {
 
     this.boss = boss;
     this.bossAlive = true;
+
+    this.bossShadow = this.add
+      .image(this.level.bossX, this.level.groundY + 2, 'shadow')
+      .setDepth(3.5)
+      .setAlpha(0.4)
+      .setScale(1.7, 0.6);
     this.bossHealth = this.bossMaxHealth;
     this.bossPhase = 1;
     this.bossFacing = -1;
@@ -1453,6 +1578,7 @@ export class GameScene extends Phaser.Scene {
 
     this.bossHealth = Math.max(0, this.bossHealth - amount);
     sound.play('hit');
+    this.hitStop(60);
     this.cameras.main.shake(120, 0.006);
     this.spawnSparks(this.boss.x, this.boss.y - 60, amount > 1);
 
@@ -1520,6 +1646,7 @@ export class GameScene extends Phaser.Scene {
   defeatBoss() {
     this.bossAlive = false;
     this.state = 'bossdown';
+    if (this.bossShadow) this.bossShadow.setAlpha(0);
 
     const boss = this.boss;
     boss.setVelocity(0, 0);
@@ -1560,6 +1687,7 @@ export class GameScene extends Phaser.Scene {
     this.guardsSummoned = false;
 
     boss.setAngle(0).setAlpha(1).clearTint();
+    if (this.bossShadow) this.bossShadow.setAlpha(0.4);
     boss.setVelocity(0, 0);
     boss.body.enable = true;
     boss.body.reset(this.level.bossX, this.level.groundY);
@@ -1670,6 +1798,7 @@ export class GameScene extends Phaser.Scene {
 
         this.cameras.main.shake(80, 0.005);
         sound.play('hit');
+        this.hitStop(40);
         this.spawnSparks(enemy.x + enemy.facing * 22, enemy.y - 36, false);
         return;
       }
@@ -1678,7 +1807,9 @@ export class GameScene extends Phaser.Scene {
     enemy.alive = false;
     enemy.guarding = false;
     if (enemy.shieldImage) enemy.shieldImage.setVisible(false);
+    if (enemy.shadowImage) enemy.shadowImage.setAlpha(0);
     sound.play('hit');
+    this.hitStop(this.attackHeavy ? 90 : 55);
     this.spawnSparks(enemy.x, enemy.y - 36, this.attackHeavy);
     enemy.setVelocity(0, 0);
     enemy.disableBody(true, false);
@@ -2009,9 +2140,12 @@ export class GameScene extends Phaser.Scene {
 
   respawn() {
     this.tweens.killTweensOf(this.player);
+    if (this.squashTween) this.squashTween.stop();
+    this.squashTween = null;
 
-    this.player.setAngle(0).setAlpha(1);
+    this.player.setScale(1).setAngle(0).setAlpha(1);
     this.player.body.enable = true;
+    this.shadowGroundY = this.level.spawn.y;
     this.player.body.reset(this.level.spawn.x, this.level.spawn.y);
     this.player.setVelocity(0, 0);
     this.player.setAcceleration(0, 0);
@@ -2213,6 +2347,7 @@ export class GameScene extends Phaser.Scene {
       enemy.blockCooldownUntil = 0;
       enemy.clearTint();
       enemy.setVelocityX(enemy.type === 'archer' ? 0 : -enemy.patrolSpeed);
+      if (enemy.shadowImage) enemy.shadowImage.setAlpha(0.3);
 
       const anim =
         enemy.type === 'archer'
@@ -2234,8 +2369,12 @@ export class GameScene extends Phaser.Scene {
     if (this.arrows) this.arrows.clear(true, true);
 
     this.tweens.killTweensOf(this.player);
-    this.player.setAngle(0).setAlpha(1);
+    if (this.squashTween) this.squashTween.stop();
+    this.squashTween = null;
+
+    this.player.setScale(1).setAngle(0).setAlpha(1);
     this.player.body.enable = true;
+    this.shadowGroundY = this.level.spawn.y;
     this.player.body.reset(this.level.spawn.x, this.level.spawn.y);
     this.player.setVelocity(0, 0);
     this.player.setAcceleration(0, 0);

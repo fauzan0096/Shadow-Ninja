@@ -401,6 +401,51 @@ function makeVignette(scene) {
   scene.textures.addCanvas('vignette', canvas);
 }
 
+/// A very slight colour grade: cool air at the top of the frame, the warm floor
+/// of the palace at the bottom. It is stretched over the view each frame, so one
+/// tiny canvas is all the grade the game needs.
+function makeGrade(scene) {
+  if (scene.textures.exists('grade')) return;
+  const canvas = canvasOf(4, 128);
+  const ctx = canvas.getContext('2d');
+
+  const grade = ctx.createLinearGradient(0, 0, 0, 128);
+  grade.addColorStop(0, 'rgba(86,122,190,0.10)');
+  grade.addColorStop(0.42, 'rgba(120,140,190,0.02)');
+  grade.addColorStop(0.72, 'rgba(255,138,90,0.04)');
+  grade.addColorStop(1, 'rgba(255,108,70,0.09)');
+
+  ctx.fillStyle = grade;
+  ctx.fillRect(0, 0, 4, 128);
+
+  scene.textures.addCanvas('grade', canvas);
+}
+
+/// The soft shadow a figure casts on the stone under it, so nothing in the game
+/// reads as hovering.
+function makeShadow(scene) {
+  if (scene.textures.exists('shadow')) return;
+  const canvas = canvasOf(96, 40);
+  const ctx = canvas.getContext('2d');
+
+  ctx.save();
+  ctx.translate(48, 20);
+  ctx.scale(1, 0.42);
+
+  const shade = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
+  shade.addColorStop(0, 'rgba(0,0,0,0.62)');
+  shade.addColorStop(0.55, 'rgba(0,0,0,0.30)');
+  shade.addColorStop(1, 'rgba(0,0,0,0)');
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 46, 0, Math.PI * 2);
+  ctx.fillStyle = shade;
+  ctx.fill();
+  ctx.restore();
+
+  scene.textures.addCanvas('shadow', canvas);
+}
+
 function makeMist(scene) {
   if (scene.textures.exists('mist')) return;
   const canvas = canvasOf(256, 64);
@@ -517,6 +562,8 @@ export function buildWorldTextures(scene) {
   makeMist(scene);
   makeShuriken(scene);
   makeVignette(scene);
+  makeGrade(scene);
+  makeShadow(scene);
   makeRaindrop(scene);
   makeLeaf(scene);
 }
