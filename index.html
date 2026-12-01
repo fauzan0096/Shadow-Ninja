@@ -5,10 +5,21 @@
 <meta name="full-screen" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Shadow Ninja</title>
-<link rel="icon" href="icon.png?v=0.12.0">
-<link rel="stylesheet" href="main.css?v=0.12.0">
+<link rel="icon" href="icon.png?v=0.13.0">
+<link rel="stylesheet" href="main.css?v=0.13.0">
 
 <div id="stage"></div>
+
+<!-- Shadow Ninja is played sideways. While the phone is held upright this card
+     covers the screen and asks for a turn; the game behind it is hidden and
+     held by orientation.js, so nothing is ever laid out tall. -->
+<div id="turn-phone" aria-hidden="true">
+  <div class="turn-phone__card">
+    <div class="turn-phone__phone"><span></span></div>
+    <div class="turn-phone__title">TURN THE PHONE SIDEWAYS</div>
+    <div class="turn-phone__hint">The roofs are crossed in landscape.</div>
+  </div>
+</div>
 
 <!-- Every file is versioned below: a browser holding an old copy of the game
      must fetch these again the moment this number changes, so a reload can
@@ -16,37 +27,37 @@
 <script type="importmap">
   {
     "imports": {
-      "/main.js": "/main.js?v=0.12.0",
-      "/TitleScene.js": "/TitleScene.js?v=0.12.0",
-      "/LevelSelectScene.js": "/LevelSelectScene.js?v=0.12.0",
-      "/ShopScene.js": "/ShopScene.js?v=0.12.0",
-      "/RecordsScene.js": "/RecordsScene.js?v=0.12.0",
-      "/SettingsScene.js": "/SettingsScene.js?v=0.12.0",
-      "/GameScene.js": "/GameScene.js?v=0.12.0",
-      "/HudScene.js": "/HudScene.js?v=0.12.0",
-      "/TouchControls.js": "/TouchControls.js?v=0.12.0",
-      "/layout.js": "/layout.js?v=0.12.0",
-      "/orientation.js": "/orientation.js?v=0.12.0",
-      "/press.js": "/press.js?v=0.12.0",
-      "/settings.js": "/settings.js?v=0.12.0",
-      "/style.js": "/style.js?v=0.12.0",
-      "/icons.js": "/icons.js?v=0.12.0",
-      "/haptics.js": "/haptics.js?v=0.12.0",
-      "/theme.js": "/theme.js?v=0.12.0",
-      "/textures.js": "/textures.js?v=0.12.0",
-      "/sprites.js": "/sprites.js?v=0.12.0",
-      "/smooth.js": "/smooth.js?v=0.12.0",
-      "/scenery.js": "/scenery.js?v=0.12.0",
-      "/weather.js": "/weather.js?v=0.12.0",
-      "/palette.js": "/palette.js?v=0.12.0",
-      "/sound.js": "/sound.js?v=0.12.0",
-      "/levels.js": "/levels.js?v=0.12.0",
-      "/progress.js": "/progress.js?v=0.12.0",
-      "/trial.js": "/trial.js?v=0.12.0",
-      "/upgrade.js": "/upgrade.js?v=0.12.0",
-      "/format.js": "/format.js?v=0.12.0",
-      "/PixelRenderer.js": "/PixelRenderer.js?v=0.12.0",
-      "/symbols.js": "/symbols.js?v=0.12.0"
+      "/main.js": "/main.js?v=0.13.0",
+      "/TitleScene.js": "/TitleScene.js?v=0.13.0",
+      "/LevelSelectScene.js": "/LevelSelectScene.js?v=0.13.0",
+      "/ShopScene.js": "/ShopScene.js?v=0.13.0",
+      "/RecordsScene.js": "/RecordsScene.js?v=0.13.0",
+      "/SettingsScene.js": "/SettingsScene.js?v=0.13.0",
+      "/GameScene.js": "/GameScene.js?v=0.13.0",
+      "/HudScene.js": "/HudScene.js?v=0.13.0",
+      "/TouchControls.js": "/TouchControls.js?v=0.13.0",
+      "/layout.js": "/layout.js?v=0.13.0",
+      "/orientation.js": "/orientation.js?v=0.13.0",
+      "/press.js": "/press.js?v=0.13.0",
+      "/settings.js": "/settings.js?v=0.13.0",
+      "/style.js": "/style.js?v=0.13.0",
+      "/icons.js": "/icons.js?v=0.13.0",
+      "/haptics.js": "/haptics.js?v=0.13.0",
+      "/theme.js": "/theme.js?v=0.13.0",
+      "/textures.js": "/textures.js?v=0.13.0",
+      "/sprites.js": "/sprites.js?v=0.13.0",
+      "/smooth.js": "/smooth.js?v=0.13.0",
+      "/scenery.js": "/scenery.js?v=0.13.0",
+      "/weather.js": "/weather.js?v=0.13.0",
+      "/palette.js": "/palette.js?v=0.13.0",
+      "/sound.js": "/sound.js?v=0.13.0",
+      "/levels.js": "/levels.js?v=0.13.0",
+      "/progress.js": "/progress.js?v=0.13.0",
+      "/trial.js": "/trial.js?v=0.13.0",
+      "/upgrade.js": "/upgrade.js?v=0.13.0",
+      "/format.js": "/format.js?v=0.13.0",
+      "/PixelRenderer.js": "/PixelRenderer.js?v=0.13.0",
+      "/symbols.js": "/symbols.js?v=0.13.0"
     }
   }
 </script>
@@ -55,7 +66,7 @@
      Classic scripts run before module scripts, which are deferred, so main.js
      can rely on `Phaser` already existing without importing anything. -->
 <script src="phaser.min.js"></script>
-<script type="module" src="main.js?v=0.12.0"></script>
+<script type="module" src="main.js?v=0.13.0"></script>
 
 <!-- The service worker keeps the game playable offline and swaps in a new build
      the moment it exists, so an old copy can never hold the screen. On the very
@@ -104,7 +115,7 @@
      comes back with the new build, so a lagging copy heals on its own. -->
 <script>
   (function () {
-    var BUILD = '0.12.0';
+    var BUILD = '0.13.0';
     var attempts = 0;
 
     try {

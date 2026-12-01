@@ -49,3 +49,85 @@ body {
   max-height: none !important;
   transform: none !important;
 }
+
+
+/* The turn-the-phone card. Shadow Ninja is played sideways and only sideways:
+   while the phone is upright this stands over the game and asks for a turn, and
+   the game behind it is hidden and held, so the roofs are never laid out tall. */
+#turn-phone {
+  display: none;
+}
+
+html.turn-phone #turn-phone {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, var(--safe-top)) 24px max(20px, var(--safe-bottom));
+  background: radial-gradient(circle at 50% 34%, #26101a 0%, #0c0509 58%, #07040a 100%);
+}
+
+html.turn-phone #stage {
+  /* Nothing of the hidden game shows through while the card is up. */
+  visibility: hidden;
+}
+
+.turn-phone__card {
+  max-width: 320px;
+  text-align: center;
+}
+
+/* A phone outline that turns itself over, so the ask needs no words at all. */
+.turn-phone__phone {
+  width: 52px;
+  height: 90px;
+  margin: 0 auto 26px;
+  border: 2px solid #8f1f2c;
+  border-radius: 10px;
+  box-shadow: inset 0 0 22px rgba(255, 90, 90, 0.18), 0 0 26px rgba(240, 180, 90, 0.08);
+  animation: turn-phone-tilt 2.8s ease-in-out infinite;
+}
+
+.turn-phone__phone span {
+  display: block;
+  width: 18px;
+  height: 3px;
+  margin: 74px auto 0;
+  border-radius: 2px;
+  background: #f0b45a;
+}
+
+@keyframes turn-phone-tilt {
+  0%,
+  22% {
+    transform: rotate(0deg);
+  }
+  56%,
+  84% {
+    transform: rotate(90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.turn-phone__title {
+  font: 600 15px/1.35 -apple-system, system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  color: #f7ecdd;
+}
+
+.turn-phone__hint {
+  margin-top: 10px;
+  font: 400 12px/1.5 -apple-system, system-ui, sans-serif;
+  color: #a98f95;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-phone__phone {
+    animation: none;
+    transform: rotate(90deg);
+  }
+}

@@ -1,5 +1,7 @@
-// The game follows the panel: it is laid out in whatever shape the screen is —
-// upright on a phone held in portrait, wide when the phone is turned.
+// The game is played sideways and only sideways. The canvas always fills the
+// panel exactly as it is, and nothing is ever laid out tall: while the phone is
+// held upright a card covers the screen and asks for a turn, and the play scene
+// is held so the ninja is not dying behind it.
 //
 // Nothing is rotated with CSS: a turned canvas confuses the pointer hit test on
 // this runtime, which leaves every button dead, so the canvas always fills the
@@ -51,7 +53,53 @@ function styleCanvas(width, height) {
   root.setProperty('--game-height', `${height}px`);
 }
 
-/// Makes the game exactly the size of the panel, whichever way up it is.
+/// Holds the play scene while the phone is upright, so the ninja is not dying
+/// behind a card nobody can see through.
+function holdPlay(game, hold) {
+  const scenes = game.scene;
+  if (!scenes || !scenes.isActive || !scenes.isPaused) return;
+
+  if (hold) {
+    if (scenes.isActive('Game') && !scenes.isPaused('Game')) scenes.pause('Game');
+    return;
+  }
+
+  if (scenes.isPaused('Game')) scenes.resume('Game');
+}
+
+/// Shows the card that asks for the phone to be turned, and holds the game
+/// while it is up.
+function applyUpright(game, upright) {
+  const root = document.documentElement;
+  if (root) root.classList.toggle('turn-phone', upright);
+
+  holdPlay(game, upright);
+}
+
+/// Asks the phone itself to hold landscape where the browser allows it. iOS
+/// ignores this, which is why the card above exists at all.
+function requestLandscape() {
+  const orientation = window.screen && window.screen.orientation;
+  if (!orientation || typeof orientation.lock !== 'function') return;
+
+  const attempt = () => {
+    try {
+      const locked = orientation.lock('landscape');
+      if (locked && locked.catch) locked.catch(() => {});
+    } catch (error) {
+      // A browser that will not lock leaves the card to do the asking.
+    }
+  };
+
+  attempt();
+
+  // A lock asked for outside a gesture is refused on most browsers, so it is
+  // asked again on the first press.
+  window.addEventListener('pointerdown', attempt, { once: true });
+}
+
+/// Makes the game exactly the size of the panel, and asks for a turn whenever
+/// the phone is standing upright.
 export function applyOrientation(game) {
   if (!game || !game.canvas) return;
 
@@ -66,6 +114,10 @@ export function applyOrientation(game) {
   }
 
   styleCanvas(width, height);
+
+  // A hair of margin, so a panel that is only just square is not flashed back
+  // and forth between the card and the game on every resize.
+  applyUpright(game, height > width * 1.02);
 }
 
 /// Where a page point falls inside the canvas.
@@ -86,6 +138,10 @@ export function gamePoint(game, pageX, pageY) {
 }
 
 export function watchOrientation(game) {
+  // The phone is asked for landscape once, and again on the first press if the
+  // browser refused the first ask.
+  requestLandscape();
+
   const apply = () => {
     if (game.isBooted) applyOrientation(game);
   };
