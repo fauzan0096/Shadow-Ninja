@@ -92,62 +92,71 @@ export function drawScreenBackdrop(g, width, height) {
   }
 }
 
-/// A dark stone button with a gold hairline and a lit top edge. `primary` marks
-/// the one the player most likely wants, so it alone carries the full gold trim.
-/// `pressed` sinks it into the floor: a menu that answers on the frame it is
-/// touched never feels late, whatever the next screen has to build first.
+/// A stone plaque in a gold frame: an outer rim, a face curved by two steps of
+/// light, a groove where the face sits inside the rim and a foot in shadow, so it
+/// reads as a button standing in a room rather than as a bar drawn on the screen.
+/// `primary` marks the one the player most likely wants, so it alone carries the
+/// full gold trim and a halo on the stone around it. `pressed` sinks it into the
+/// floor: a menu that answers on the frame it is touched never feels late.
 export function drawStoneButton(g, x, y, w, h, options = {}) {
   const primary = Boolean(options.primary);
   const pressed = Boolean(options.pressed);
-  const radius = Math.min(14, h * 0.3);
+  const radius = Math.min(18, h * 0.42);
 
   const left = x - w / 2;
   const top = y - h / 2;
-  const depth = Math.max(3, h * 0.09);
+  const depth = Math.max(3, h * 0.1);
   const lift = pressed ? depth : 0;
   const faceH = h - depth * 0.4 - lift;
 
-  const face = pressed ? COLORS.panelDark : primary ? COLORS.panelFace : COLORS.panel;
-  const faceAlpha = primary && !pressed ? 0.99 : 0.97;
-
-  // The cast shadow under the stone, which shrinks as the stone sinks.
-  g.fillStyle(0x000000, pressed ? 0.28 : 0.45);
-  g.fillRoundedRect(left + 2, top + depth + 2, w, h, radius);
-
-  // The block itself, with a darker base under it so the face is raised.
-  g.fillStyle(COLORS.panelBase, 1);
-  g.fillRoundedRect(left, top + depth * 0.6, w, h, radius);
-  g.fillStyle(face, faceAlpha);
-  g.fillRoundedRect(left, top + lift, w, faceH, radius);
-
-  if (pressed) {
-    // Pressed: the crown is in shadow inside the hole it just sank into.
-    g.fillStyle(0x000000, 0.32);
-    g.fillRoundedRect(left + 3, top + lift + 2, w - 6, faceH * 0.42, Math.max(4, radius - 3));
-  } else {
-    // A lighter crown and a shaded foot: the bevel that reads as thickness.
-    g.fillStyle(0xffffff, primary ? 0.08 : 0.05);
-    g.fillRoundedRect(left + 3, top + 3, w - 6, faceH * 0.44, Math.max(4, radius - 3));
-    g.fillStyle(0x000000, 0.2);
-    g.fillRoundedRect(left + 3, top + faceH * 0.62, w - 6, faceH * 0.3, Math.max(4, radius - 3));
+  // The halo a live button throws onto the stone around it, so the one the
+  // player most likely wants is already lit before the finger arrives.
+  if (primary && !pressed) {
+    g.fillStyle(COLORS.gold, 0.09);
+    g.fillRoundedRect(left - 4, top - 4, w + 8, h + 8, radius + 4);
   }
 
-  const line = pressed ? COLORS.emberDim : primary ? COLORS.gold : COLORS.emberDim;
-  const lineAlpha = pressed ? 0.5 : primary ? 0.95 : 0.72;
+  // The cast shadow under the stone, which shrinks as the stone sinks.
+  g.fillStyle(0x000000, pressed ? 0.3 : 0.5);
+  g.fillRoundedRect(left + 2, top + depth + 2, w, h, radius);
 
-  g.lineStyle(primary && !pressed ? 2 : 1.5, line, lineAlpha);
-  g.strokeRoundedRect(left, top + lift, w, faceH, radius);
+  // The rim, then the face set inside it: a plaque in a frame, not a slab.
+  g.fillStyle(COLORS.panelBase, 1);
+  g.fillRoundedRect(left, top + depth * 0.55, w, h, radius);
+  g.fillStyle(pressed ? COLORS.panelDark : primary ? COLORS.panelFace : COLORS.panel, 0.98);
+  g.fillRoundedRect(left + 2, top + 2 + lift, w - 4, faceH - 2, Math.max(5, radius - 2));
 
   if (pressed) {
-    // One warm line low in the hole, where the lantern still reaches.
-    g.fillStyle(COLORS.ember, 0.16);
-    g.fillRect(left + w * 0.09, top + faceH - 3, w * 0.82, 1.5);
+    // Pressed: the crown is in shadow inside the hole the face sank into.
+    g.fillStyle(0x000000, 0.34);
+    g.fillRoundedRect(left + 5, top + lift + 4, w - 10, faceH * 0.42, Math.max(4, radius - 5));
   } else {
-    // A warm line along the top edge and a soft ember wash under it.
-    g.fillStyle(COLORS.gold, primary ? 0.6 : 0.3);
-    g.fillRect(left + w * 0.09, top + 2, w * 0.82, 1.5);
-    g.fillStyle(COLORS.ember, primary ? 0.13 : 0.07);
-    g.fillRoundedRect(left + 6, top + 5, w - 12, Math.max(3, faceH * 0.2), radius * 0.5);
+    // The face lit from above in two steps and shaded at the foot, which is the
+    // curve the eye reads as a stone that has been carved round.
+    g.fillStyle(0xffffff, primary ? 0.1 : 0.06);
+    g.fillRoundedRect(left + 5, top + 5, w - 10, faceH * 0.34, Math.max(4, radius - 5));
+    g.fillStyle(0xffffff, primary ? 0.05 : 0.03);
+    g.fillRoundedRect(left + 5, top + 5 + faceH * 0.34, w - 10, faceH * 0.16, Math.max(3, radius - 6));
+
+    g.fillStyle(0x000000, 0.22);
+    g.fillRoundedRect(left + 4, top + faceH * 0.72, w - 8, faceH * 0.24, Math.max(4, radius - 4));
+
+    // The groove where the face sits down inside its rim.
+    g.fillStyle(0x000000, 0.3);
+    g.fillRect(left + 5, top + 4, w - 10, 1.5);
+  }
+
+  // The gold hairline, inset so it reads as the inside of the frame.
+  const line = pressed ? COLORS.emberDim : primary ? COLORS.gold : COLORS.emberDim;
+  const lineAlpha = pressed ? 0.45 : primary ? 0.95 : 0.7;
+
+  g.lineStyle(primary && !pressed ? 2 : 1.4, line, lineAlpha);
+  g.strokeRoundedRect(left + 2, top + 2 + lift, w - 4, faceH - 2, Math.max(5, radius - 2));
+
+  if (!pressed) {
+    // One warm line along the top edge, where the lantern still reaches.
+    g.fillStyle(COLORS.gold, primary ? 0.55 : 0.25);
+    g.fillRect(left + w * 0.1, top + 4, w * 0.8, 1.5);
   }
 }
 

@@ -9,6 +9,7 @@ import { LEVELS } from './levels.js';
 import { loadProgress, isUnlocked, resetProgress } from './progress.js';
 import { watchPress, inRect, inCircle } from './press.js';
 import { copyUpgradeBrief, loadUpgradeBrief } from './upgrade.js';
+import { haptic } from './haptics.js';
 import { safeInsets } from './layout.js';
 import { COLORS, drawStoneButton, touchSize, reducedMotion } from './style.js';
 import { sound } from './sound.js';
@@ -194,7 +195,7 @@ export class TitleScene extends Phaser.Scene {
     // project's upgrade brief, which is how this game is handed to an AI from
     // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.19.0', {
+      .text(0, 0, 'v0.20.0', {
         fontFamily: FONT,
         fontSize: '12px',
         color: '#8f8079'
@@ -276,29 +277,33 @@ export class TitleScene extends Phaser.Scene {
       .setFontSize(Math.max(12, Math.round(titleSize * 0.24)))
       .setPosition(width / 2, this.title.y + titleSize * 0.72 + Math.max(15, titleSize * 0.32));
 
-    // Buttons: a column down the middle, sized to the panel.
+    // Buttons: one wide way in, then the two runs side by side under it, then the
+    // settings row. Four bars stacked in one column read as a list; two choices
+    // held in a row read as a menu, which is what this screen is.
     const primaryW = Math.min(portrait ? 320 : 300, width * (portrait ? 0.82 : 0.44));
     const primaryH = Math.max(48, Math.min(height * (portrait ? 0.11 : 0.136), 78));
-    const endW = Math.min(portrait ? 250 : 210, width * (portrait ? 0.64 : 0.34));
-    const endH = Math.max(40, Math.min(height * (portrait ? 0.085 : 0.115), 62));
-    const newW = Math.min(portrait ? 200 : 180, width * (portrait ? 0.54 : 0.3));
-    const newH = Math.max(34, Math.min(height * (portrait ? 0.07 : 0.095), 52));
+
+    const pairW = Math.min(portrait ? 150 : 156, width * (portrait ? 0.38 : 0.2));
+    const pairH = Math.max(40, Math.min(height * (portrait ? 0.085 : 0.115), 62));
 
     const gap = Math.max(9, Math.min(18, height * 0.022));
+    const pairGap = Math.max(10, Math.min(18, width * 0.025));
     const continueY = Math.round(height * (portrait ? 0.46 : 0.44));
-    const endY = continueY + primaryH / 2 + gap + endH / 2;
-    const newY = endY + endH / 2 + gap + newH / 2;
+    const pairY = continueY + primaryH / 2 + gap + pairH / 2;
 
     const setW = Math.min(portrait ? 200 : 176, width * (portrait ? 0.52 : 0.28));
     const setH = Math.max(32, Math.min(height * (portrait ? 0.062 : 0.085), 46));
-    const settingsY = newY + newH / 2 + gap + setH / 2;
+    const settingsY = pairY + pairH / 2 + gap + setH / 2;
+
+    const endlessX = width / 2 - pairW / 2 - pairGap / 2;
+    const newX = width / 2 + pairW / 2 + pairGap / 2;
 
     // The buttons are kept as shapes so a press can sink one of them into the
     // stone on the frame it happens, before the next screen is built.
     this.buttonShapes = [
       ['continue', width / 2, continueY, primaryW, primaryH, true],
-      ['endless', width / 2, endY, endW, endH, false],
-      ['new', width / 2, newY, newW, newH, false]
+      ['endless', endlessX, pairY, pairW, pairH, false],
+      ['new', newX, pairY, pairW, pairH, false]
     ];
     this.settingsShape = [width / 2, settingsY, setW, setH];
 
@@ -317,20 +322,20 @@ export class TitleScene extends Phaser.Scene {
       .setPosition(width / 2, continueY);
 
     this.endlessText
-      .setFontSize(Math.round(Math.min(endH * 0.4, endW * 0.17)))
-      .setPosition(width / 2, endY);
+      .setFontSize(Math.max(12, Math.round(Math.min(pairH * 0.4, pairW * 0.17))))
+      .setPosition(endlessX, pairY);
 
     this.newText
-      .setFontSize(Math.max(10, Math.round(Math.min(newH * 0.4, newW * 0.18))))
-      .setPosition(width / 2, newY);
+      .setFontSize(Math.max(12, Math.round(Math.min(pairH * 0.4, pairW * 0.18))))
+      .setPosition(newX, pairY);
 
     this.bestText
       .setFontSize(Math.max(12, Math.min(14, Math.round(width * 0.03))))
       .setPosition(width / 2, settingsY + setH / 2 + Math.max(10, height * 0.018));
 
     this.continueZone.setPosition(width / 2, continueY).setSize(primaryW, primaryH);
-    this.endlessZone.setPosition(width / 2, endY).setSize(endW, endH);
-    this.newZone.setPosition(width / 2, newY).setSize(newW, newH);
+    this.endlessZone.setPosition(endlessX, pairY).setSize(pairW, pairH);
+    this.newZone.setPosition(newX, pairY).setSize(pairW, pairH);
 
     // The corner controls are held at the smallest target a thumb can hit, so
     // none of them is ever a near miss.
@@ -385,6 +390,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.pressedKey = key;
     this.paintButtons(key);
+    haptic('tick');
 
     this.time.delayedCall(85, () => {
       this.pressedKey = null;
@@ -400,6 +406,7 @@ export class TitleScene extends Phaser.Scene {
     pad.pressedAt = true;
     const scale = pad.scaleX;
     pad.setScale(scale * 0.86);
+    haptic('tick');
 
     this.time.delayedCall(85, () => {
       pad.pressedAt = false;
@@ -435,10 +442,17 @@ export class TitleScene extends Phaser.Scene {
     return true;
   }
 
+  /// The reach of a round pad, taken from the pad the scene actually drew. A hit
+  /// area smaller than the stone is a tap that lands on its edge and does
+  /// nothing, which the player reads as a button that missed.
+  padReach(pad) {
+    return (pad.displayWidth || 0) / 2 + 6;
+  }
+
   pressAt(x, y) {
     if (!this.mutePad) return;
 
-    const muteRadius = (this.mutePad.displayWidth || 0) / 2 + 6;
+    const muteRadius = this.padReach(this.mutePad);
 
     if (inCircle(x, y, this.mutePad.x, this.mutePad.y, muteRadius)) {
       this.pressPad(this.mutePad, () => this.toggleMute());
@@ -465,12 +479,12 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
 
-    if (this.settingsPad && inCircle(x, y, this.settingsPad.x, this.settingsPad.y, 38)) {
+    if (this.settingsPad && inCircle(x, y, this.settingsPad.x, this.settingsPad.y, this.padReach(this.settingsPad))) {
       this.pressPad(this.settingsPad, () => this.openSettings());
       return;
     }
 
-    if (this.sharePad && inCircle(x, y, this.sharePad.x, this.sharePad.y, 38)) {
+    if (this.sharePad && inCircle(x, y, this.sharePad.x, this.sharePad.y, this.padReach(this.sharePad))) {
       this.pressPad(this.sharePad, () => this.shareGame());
       return;
     }
