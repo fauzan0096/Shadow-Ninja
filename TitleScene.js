@@ -11,7 +11,7 @@ import { watchPress, inRect, inCircle } from './press.js';
 import { copyUpgradeBrief, loadUpgradeBrief } from './upgrade.js';
 import { haptic } from './haptics.js';
 import { safeInsets } from './layout.js';
-import { COLORS, drawStoneButton, touchSize, reducedMotion } from './style.js';
+import { COLORS, drawStoneButton, touchSize, reducedMotion, openScene, emergeScene } from './style.js';
 import { sound } from './sound.js';
 
 const FONT = '-apple-system, system-ui, sans-serif';
@@ -190,12 +190,24 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(6)
       .setAlpha(0);
 
+    // What a pressed button is doing while the next screen is built: a press
+    // that shows nothing happening is a press the player makes again.
+    this.loadingText = this.add
+      .text(0, 0, 'OPENING…', {
+        fontFamily: FONT,
+        fontSize: '12px',
+        color: '#8f8079'
+      })
+      .setOrigin(0.5)
+      .setDepth(6)
+      .setAlpha(0);
+
     // The build running on screen, in the corner: if this is missing from the
     // title, the game being played is not this copy. Tapping it copies the
     // project's upgrade brief, which is how this game is handed to an AI from
     // the phone itself.
     this.buildText = this.add
-      .text(0, 0, 'v0.20.0', {
+      .text(0, 0, 'v0.21.0', {
         fontFamily: FONT,
         fontSize: '12px',
         color: '#8f8079'
@@ -214,6 +226,7 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.layout(this.scale.gameSize);
+    emergeScene(this);
     this.playIntro();
     sound.playMusic('palace');
   }
@@ -362,6 +375,11 @@ export class TitleScene extends Phaser.Scene {
 
     this.buildText.setFontSize(Math.max(12, Math.round(width * 0.026)));
     this.buildText.setPosition(14, height - insets.bottom - 14);
+
+    // What the pressed button is doing while the next screen is built: a press
+    // that shows nothing happening is a press the player makes again.
+    this.loadingText.setFontSize(Math.max(12, Math.round(width * 0.03)));
+    this.loadingText.setPosition(width / 2, muteY - 44);
   }
 
   /// Draws the menu, with one button sunk into the stone if it is: a button
@@ -391,6 +409,7 @@ export class TitleScene extends Phaser.Scene {
     this.pressedKey = key;
     this.paintButtons(key);
     haptic('tick');
+    this.tweens.add({ targets: this.loadingText, alpha: 1, duration: 80 });
 
     this.time.delayedCall(85, () => {
       this.pressedKey = null;
@@ -515,14 +534,14 @@ export class TitleScene extends Phaser.Scene {
     }
 
     sound.play('jump');
-    this.scene.start('Game', { level: target });
+    openScene(this, 'Game', { level: target });
   }
 
   startEndless() {
     if (!this.guardTap()) return;
 
     sound.play('jump');
-    this.scene.start('Game', { endless: true, roof: 0, metres: 0 });
+    openScene(this, 'Game', { endless: true, roof: 0, metres: 0 });
   }
 
   startNewGame() {
@@ -545,6 +564,7 @@ export class TitleScene extends Phaser.Scene {
     this.confirmNew = false;
     this.newText.setText('NEW GAME');
     this.newText.setColor('#cdb6b6');
+    this.loadingText.setAlpha(0);
   }
 
   toggleMute() {
@@ -563,7 +583,7 @@ export class TitleScene extends Phaser.Scene {
     if (!this.guardTap()) return;
 
     sound.play('jump');
-    this.scene.start('Settings');
+    openScene(this, 'Settings');
   }
 
   /// Hands the game to the phone's own share sheet, or copies the link.

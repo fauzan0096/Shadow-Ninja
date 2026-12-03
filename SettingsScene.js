@@ -14,7 +14,9 @@ import {
   TEXT,
   drawScreenBackdrop,
   drawStoneButton,
-  drawStonePanel
+  drawStonePanel,
+  openScene,
+  emergeScene
 } from './style.js';
 import { PAD_SIZES, padSizeId, setPadSize, padScale } from './settings.js';
 
@@ -30,6 +32,9 @@ export class SettingsScene extends Phaser.Scene {
   create() {
     if (this.scene.isActive('Game')) this.scene.stop('Game');
     if (this.scene.isActive('Hud')) this.scene.stop('Hud');
+
+    // The card lights up out of the dark the title left behind it.
+    emergeScene(this);
 
     buildWorldTextures(this);
     registerIcons(this, [
@@ -394,6 +399,6 @@ export class SettingsScene extends Phaser.Scene {
     if (!this.guardTap()) return;
 
     sound.play('jump');
-    this.scene.start('Title');
+    openScene(this, 'Title');
   }
 }

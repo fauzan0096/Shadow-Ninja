@@ -92,7 +92,37 @@ export function drawScreenBackdrop(g, width, height) {
   }
 }
 
-/// A stone plaque in a gold frame: an outer rim, a face curved by two steps of
+/// Leaves one screen and opens the next: the palace goes dark and the next
+/// screen lights up out of it. One short beat, the same on every menu, so no
+/// screen ever jumps out of the dark at the player.
+export function openScene(scene, key, data) {
+  const camera = scene.cameras.main;
+  if (!camera || !camera.fadeOut) {
+    scene.scene.start(key, data);
+    return;
+  }
+
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    scene.scene.start(key, data);
+  };
+
+  camera.once('camerafadeoutcomplete', start);
+  camera.fadeOut(160, 6, 4, 9);
+
+  // A camera that never reports the fade must not leave the screen dark.
+  scene.time.delayedCall(240, start);
+}
+
+/// The other half of it: the screen lights up out of the dark it was left in.
+export function emergeScene(scene) {
+  const camera = scene.cameras.main;
+  if (camera && camera.fadeIn) camera.fadeIn(220, 6, 4, 9);
+}
+
+/// A dark stone button with a gold hairline and a lit top edge. `primary` marks
 /// light, a groove where the face sits inside the rim and a foot in shadow, so it
 /// reads as a button standing in a room rather than as a bar drawn on the screen.
 /// `primary` marks the one the player most likely wants, so it alone carries the

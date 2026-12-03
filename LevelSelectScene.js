@@ -14,6 +14,8 @@ import { sound } from './sound.js';
 import { formatTime } from './format.js';
 import { watchPress, inRect, inCircle } from './press.js';
 import { safeInsets } from './layout.js';
+import { haptic } from './haptics.js';
+import { COLORS, openScene, emergeScene } from './style.js';
 
 const FONT = '-apple-system, system-ui, sans-serif';
 
@@ -101,6 +103,7 @@ export class LevelSelectScene extends Phaser.Scene {
     });
 
     this.layout(this.scale.gameSize);
+    emergeScene(this);
 
     sound.playMusic('palace');
   }
@@ -120,6 +123,10 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   createNode(level, index) {
+    // The lantern light an open roof throws on the map, lit warm once it has
+    // been cleared: a bare circle is a diagram, a lamp on a road is a map.
+    const halo = this.add.circle(0, 0, 40, 0xff7a8a, 0.06);
+
     const ring = this.add.circle(0, 0, 30, 0x22080d, 1);
     ring.setStrokeStyle(3, 0xff7a8a, 1);
 
@@ -157,6 +164,7 @@ export class LevelSelectScene extends Phaser.Scene {
     zone.on('pointerdown', () => this.pick(index));
 
     return {
+      halo,
       ring,
       label,
       lock,
@@ -175,20 +183,27 @@ export class LevelSelectScene extends Phaser.Scene {
   openShop() {
     if (!this.guardTap()) return;
 
-    this.scene.start('Shop');
+    openScene(this, 'Shop');
   }
 
   openRecords() {
     if (!this.guardTap()) return;
 
-    this.scene.start('Records');
+    openScene(this, 'Records');
+  }
+
+  /// The reach of a round pad, taken from the pad the scene actually drew, so a
+  /// tap on its edge is never a miss.
+  padReach(pad) {
+    return (pad.displayWidth || 0) / 2 + 6;
   }
 
   /// One action per press, whichever path of input reported it.
   guardTap() {
     const now = Date.now();
-    if (now - (this.lastTapAt || 0) < 320) return false;
+    if (now - (this.lastTapAt || 0) < 120) return false;
     this.lastTapAt = now;
+    haptic('tick');
     return true;
   }
 
@@ -207,12 +222,12 @@ export class LevelSelectScene extends Phaser.Scene {
       }
     }
 
-    if (this.recordsPad && inCircle(x, y, this.recordsPad.x, this.recordsPad.y, 30)) {
+    if (this.recordsPad && inCircle(x, y, this.recordsPad.x, this.recordsPad.y, this.padReach(this.recordsPad))) {
       this.openRecords();
       return;
     }
 
-    if (this.shopPad && inCircle(x, y, this.shopPad.x, this.shopPad.y, 30)) {
+    if (this.shopPad && inCircle(x, y, this.shopPad.x, this.shopPad.y, this.padReach(this.shopPad))) {
       this.openShop();
       return;
     }
@@ -220,7 +235,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (
       this.kunoUnlocked &&
       this.portraitPad &&
-      inCircle(x, y, this.portraitPad.x, this.portraitPad.y, 30)
+      inCircle(x, y, this.portraitPad.x, this.portraitPad.y, this.padReach(this.portraitPad))
     ) {
       this.toggleHero();
     }
@@ -245,7 +260,7 @@ export class LevelSelectScene extends Phaser.Scene {
       return;
     }
 
-    this.scene.start('Game', { level: index, trial: this.trial.index === index });
+    openScene(this, 'Game', { level: index, trial: this.trial.index === index });
   }
 
   layout(gameSize) {
@@ -289,6 +304,12 @@ export class LevelSelectScene extends Phaser.Scene {
 
       const open = isUnlocked(node.index, this.cleared);
       const done = this.cleared.includes(node.index);
+
+      node.halo
+        .setPosition(x, y)
+        .setRadius(radius * 1.9)
+        .setFillStyle(done ? 0xd69324 : 0xff7a8a, done ? 0.2 : open ? 0.1 : 0)
+        .setVisible(open);
 
       node.ring.setPosition(x, y).setRadius(radius);
       node.ring.setFillStyle(done ? 0x3a0a12 : open ? 0x22080d : 0x120608, 1);
@@ -391,6 +412,10 @@ export class LevelSelectScene extends Phaser.Scene {
     this.backdrop.strokeRoundedRect(2, height - 16, width - 4, 14, 7);
   }
 
+  /// The route the player walks: a road that winds between the roofs on the map,
+  /// lit gold behind him and dark ahead, with a lantern standing at every one he
+  /// has cleared. A straight line between circles is a diagram; a road with lamps
+  /// on it is a map, and that is what this screen is for.
   drawPath() {
     this.path.clear();
 
@@ -399,8 +424,25 @@ export class LevelSelectScene extends Phaser.Scene {
       const to = this.nodes[i + 1];
       const done = this.cleared.includes(i);
 
-      this.path.lineStyle(4, done ? 0xff2f45 : 0x3a1018, done ? 0.85 : 0.7);
-      this.path.lineBetween(from.x, from.y, to.x, to.y);
+      // The road bends away from the middle between each pair, so it winds.
+      const bend = (i % 2 === 0 ? 1 : -1) * Math.min(28, Math.abs(to.y - from.y) * 0.4 + 14);
+      const midX = (from.x + to.x) / 2 + bend;
+      const midY = (from.y + to.y) / 2;
+
+      // The bed of the road, then the lit line running along it.
+      this.path.lineStyle(10, 0x120608, 0.9);
+      this.path.beginPath();
+      this.path.moveTo(from.x, from.y);
+      this.path.lineTo(midX, midY);
+      this.path.lineTo(to.x, to.y);
+      this.path.strokePath();
+
+      this.path.lineStyle(3, done ? COLORS.gold : 0x3a1018, done ? 0.85 : 0.6);
+      this.path.beginPath();
+      this.path.moveTo(from.x, from.y);
+      this.path.lineTo(midX, midY);
+      this.path.lineTo(to.x, to.y);
+      this.path.strokePath();
     }
   }
 }

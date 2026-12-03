@@ -12,9 +12,18 @@ import {
   MAX_UPGRADE_LEVEL
 } from './progress.js';
 import { sound } from './sound.js';
+import { haptic } from './haptics.js';
 import { watchPress, inRect, inCircle } from './press.js';
 import { safeInsets } from './layout.js';
-import { COLORS, TEXT, drawScreenBackdrop, drawStonePanel } from './style.js';
+import {
+  COLORS,
+  TEXT,
+  drawScreenBackdrop,
+  drawStonePanel,
+  drawStoneButton,
+  openScene,
+  emergeScene
+} from './style.js';
 
 const FONT = '-apple-system, system-ui, sans-serif';
 
@@ -91,6 +100,7 @@ export class ShopScene extends Phaser.Scene {
 
     this.layout(this.scale.gameSize);
     this.refresh();
+    emergeScene(this);
 
     sound.playMusic('palace');
   }
@@ -255,10 +265,10 @@ export class ShopScene extends Phaser.Scene {
       const bx = portrait ? rect.x + rect.w - bw - 12 : rect.x + 12;
       const by = portrait ? rect.y + (rect.h - bh) / 2 : rect.y + rect.h - bh - 12;
 
-      this.cards.fillStyle(maxed ? 0x1c0a0e : affordable ? 0x2a1409 : 0x1c0a0e, 1);
-      this.cards.fillRoundedRect(bx, by, bw, bh, 10);
-      this.cards.lineStyle(2, maxed ? 0x4a2028 : affordable ? COLORS.gold : COLORS.emberDim, 0.9);
-      this.cards.strokeRoundedRect(bx, by, bw, bh, 10);
+      // The buy button is the same carved plaque as every menu in the palace.
+      drawStoneButton(this.cards, bx + bw / 2, by + bh / 2, bw, bh, {
+        primary: affordable && !maxed
+      });
 
       if (portrait) {
         // A row: the icon, the name over its pips, the price under them, and the
@@ -321,16 +331,23 @@ export class ShopScene extends Phaser.Scene {
     }
   }
 
+  /// The reach of a round pad, taken from the pad the scene actually drew, so a
+  /// tap on its edge is never a miss.
+  padReach(pad) {
+    return (pad.displayWidth || 0) / 2 + 6;
+  }
+
   /// One action per press, whichever path of input reported it.
   guardTap() {
     const now = Date.now();
-    if (now - (this.lastTapAt || 0) < 320) return false;
+    if (now - (this.lastTapAt || 0) < 120) return false;
     this.lastTapAt = now;
+    haptic('tick');
     return true;
   }
 
   pressAt(x, y) {
-    if (this.mapPad && inCircle(x, y, this.mapPad.x, this.mapPad.y, 30)) {
+    if (this.mapPad && inCircle(x, y, this.mapPad.x, this.mapPad.y, this.padReach(this.mapPad))) {
       this.openMap();
       return;
     }
@@ -364,6 +381,6 @@ export class ShopScene extends Phaser.Scene {
     if (!this.guardTap()) return;
 
     sound.play('jump');
-    this.scene.start('LevelSelect');
+    openScene(this, 'LevelSelect');
   }
 }
